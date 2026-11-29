@@ -6,6 +6,7 @@ import com.pending.model.EmailVerificationRequest;
 import com.pending.model.LoginRequest;
 import com.pending.model.PendingItem;
 import com.pending.model.RegisterRequest;
+import com.pending.model.Reminder;
 import com.pending.model.ResendVerificationRequest;
 import com.pending.network.ApiService;
 import com.pending.network.RetrofitClient;
@@ -258,6 +259,61 @@ public class PendingRepository {
 
             @Override
             public void onFailure(Call<List<PendingItem>> call, Throwable t) {
+                callback.onError("Network error: " + t.getMessage());
+            }
+        });
+    }
+
+    public void createReminder(Long taskId, String reminderTime_ISO_UTC, NetworkCallback<Reminder> callback) {
+        Reminder reminder = new Reminder(taskId, reminderTime_ISO_UTC);
+        apiService.createReminder(reminder).enqueue(new Callback<Reminder>() {
+            @Override
+            public void onResponse(Call<Reminder> call, Response<Reminder> response) {
+                if(response.isSuccessful() && response.body() != null) {
+                    callback.onSuccess(response.body());
+                }else{
+                    callback.onError("Failed to schedule reminder (HTTP " + response.code() + ")");
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Reminder> call, Throwable t) {
+                callback.onError("Network error: " + t.getMessage());
+            }
+        });
+    }
+
+    public void getRemindersByTask(Long taskId, NetworkCallback<List<Reminder>> callback) {
+        apiService.getRemindersByTask(taskId).enqueue(new Callback<List<Reminder>>() {
+            @Override
+            public void onResponse(Call<List<Reminder>> call, Response<List<Reminder>> response) {
+                if(response.isSuccessful() && response.body() != null) {
+                    callback.onSuccess(response.body());
+                }else {
+                    callback.onError("Failed to load reminders (HTTP " + response.code() + ")");
+                }
+            }
+
+            @Override
+            public void onFailure(Call<List<Reminder>> call, Throwable t) {
+                callback.onError("Network error: " + t.getMessage());
+            }
+        });
+    }
+
+    public void deleteReminder(Long reminderId, NetworkCallback<Void> callback) {
+        apiService.deleteReminder(reminderId).enqueue(new Callback<ResponseBody>() {
+            @Override
+            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+                if(response.isSuccessful()) {
+                    callback.onSuccess(null);
+                }else{
+                    callback.onError("Failed to delete reminder (HTTP " + response.code() + ")");
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ResponseBody> call, Throwable t) {
                 callback.onError("Network error: " + t.getMessage());
             }
         });
