@@ -13,6 +13,8 @@
         <item name="colorOnSurfaceVariant">@color/mutedText</item>
         <item name="colorOutline">@color/pastel_outline</item>
         <item name="colorAccent">@color/primary</item>
+        <item name="android:datePickerStyle">@style/PendingDatePicker</item>
+        <item name="android:timePickerStyle">@style/PendingTimePicker</item>
         <item name="android:windowBackground">@color/background</item>
         <item name="android:statusBarColor">@color/background</item>
         <item name="android:navigationBarColor">@color/background</item>
@@ -21,6 +23,15 @@
     </style>
 
     <style name="Theme.Pending" parent="Base.Theme.Pending" />
+
+    <style name="PendingDatePicker" parent="android:Widget.Material.DatePicker">
+        <item name="android:headerBackground">@color/pastel_sage</item>
+    </style>
+
+    <style name="PendingTimePicker" parent="android:Widget.Material.TimePicker">
+        <item name="android:headerBackground">@color/pastel_sage</item>
+        <item name="android:numbersBackgroundColor">@color/pastel_soft</item>
+    </style>
 
     <style name="PendingBottomNavIndicator"
         parent="Widget.Material3.BottomNavigationView.ActiveIndicator">

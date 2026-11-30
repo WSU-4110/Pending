@@ -6,7 +6,7 @@
     android:background="@drawable/pending_wave_canvas"
     android:fitsSystemWindows="true"
     android:theme="@style/ThemeOverlay.PendingAuth"
-    app:statusBarBackground="@color/auth_ink">
+    app:statusBarBackground="@color/auth_background">
     <ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:scrollbars="none">
         <LinearLayout
             android:layout_width="match_parent"
@@ -155,6 +155,7 @@
                             android:id="@+id/spinnerCategory"
                             android:minHeight="48dp"
                             android:spinnerMode="dropdown"
+                            android:popupBackground="@color/pastel_white"
                             android:paddingStart="6dp" />
                     </FrameLayout>
 
@@ -177,6 +178,7 @@
                             android:id="@+id/spinnerPriority"
                             android:minHeight="48dp"
                             android:spinnerMode="dropdown"
+                            android:popupBackground="@color/pastel_white"
                             android:paddingStart="6dp" />
                     </FrameLayout>
 

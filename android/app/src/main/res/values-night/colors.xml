@@ -95,4 +95,16 @@
     <color name="notification_settings_pink">@color/pastel_blush</color>
     <color name="notification_settings_accent_pink">@color/brand_pink</color>
     <color name="notification_settings_switch_on_thumb">@color/on_primary</color>
+
+    <!-- Welcome illustration -->
+    <color name="welcome_hero_frame">#567A68</color>
+    <color name="welcome_hero_bezel">#7F9E8E</color>
+    <color name="welcome_hero_dial_border">#527463</color>
+    <color name="welcome_hero_tick">#9CB6A9</color>
+    <color name="welcome_hero_green">#53806B</color>
+    <color name="welcome_hero_sparkle">#98C2A8</color>
+    <color name="welcome_hero_pink">#DD96AD</color>
+    <color name="welcome_hero_card_detail">@color/pastel_muted</color>
+    <color name="welcome_hero_card_status">@color/pastel_muted</color>
+    <color name="welcome_hero_reminder_detail">@color/pink_link</color>
 </resources>
