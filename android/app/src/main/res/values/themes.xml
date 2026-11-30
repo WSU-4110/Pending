@@ -1,26 +1,29 @@
-
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <bool name="light_system_bars">true</bool>
 
     <style name="Base.Theme.Pending" parent="Theme.Material3.DayNight.NoActionBar">
-
-        <item name="colorPrimary">#2B806B</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
-
-        <item name="colorSecondary">#267A67</item>
-        <item name="colorOnSecondary">#FFFFFF</item>
-
-        <item name="colorSurface">#F7FAF8</item>
-        <item name="colorOnSurface">#203D35</item>
-
-        <item name="colorAccent">#2B806B</item>
-
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorOnPrimary">@color/on_primary</item>
+        <item name="colorSecondary">@color/theme_secondary</item>
+        <item name="colorOnSecondary">@color/on_secondary</item>
+        <item name="colorSecondaryContainer">@color/lightMint</item>
+        <item name="colorOnSecondaryContainer">@color/darkText</item>
+        <item name="colorSurface">@color/background</item>
+        <item name="colorOnSurface">@color/darkText</item>
+        <item name="colorOnSurfaceVariant">@color/mutedText</item>
+        <item name="colorOutline">@color/pastel_outline</item>
+        <item name="colorAccent">@color/primary</item>
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:navigationBarColor">@color/background</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/light_system_bars</item>
     </style>
 
     <style name="Theme.Pending" parent="Base.Theme.Pending" />
 
     <style name="PendingBottomNavIndicator"
         parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:color">#E2F3EC</item>
+        <item name="android:color">@color/lightMint</item>
     </style>
-
 </resources>

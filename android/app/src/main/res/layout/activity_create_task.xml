@@ -251,7 +251,7 @@
                 app:backgroundTint="@color/auth_white"
                 app:strokeColor="@color/auth_soft_sage"
                 app:strokeWidth="1dp"
-                android:textColor="#9A3245"
+                android:textColor="@color/delete_text"
                 android:visibility="gone"
                 android:layout_marginTop="8dp" />
 

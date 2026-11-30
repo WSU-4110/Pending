@@ -1,7 +1,7 @@
 package com.pending;
 
 import android.content.Intent;
-import android.graphics.Color;
+import android.content.res.Configuration;
 import android.os.Bundle;
 
 import android.text.InputType;
@@ -55,10 +55,19 @@ public class MainActivity extends AppCompatActivity {
         sessionManager = SessionManager.getInstance(this);
 
         if (sessionManager.isLoggedIn()) {
-            validateSessionOnBoot();
+            if (Boolean.TRUE.equals(getLastCustomNonConfigurationInstance())) {
+                showSettingsScreen();
+            } else {
+                validateSessionOnBoot();
+            }
         } else {
             showLandingScreen();
         }
+    }
+
+    @Override
+    public Object onRetainCustomNonConfigurationInstance() {
+        return findViewById(R.id.settingsRoot) != null;
     }
 
     private void validateSessionOnBoot() {
@@ -362,15 +371,24 @@ public class MainActivity extends AppCompatActivity {
         disposePendingScreen();
         setContentView(R.layout.activity_settings);
 
-        // Match the warm canvas only while Settings is visible; restore other screens unchanged.
+        com.google.android.material.materialswitch.MaterialSwitch darkTheme =
+                findViewById(R.id.settingsDarkTheme);
+        int nightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        darkTheme.setChecked(nightMode == Configuration.UI_MODE_NIGHT_YES);
+        darkTheme.setOnCheckedChangeListener((button, checked) ->
+                ((PendingApplication) getApplication()).setDarkTheme(checked));
+
+        // Match the Settings canvas while this screen is visible.
         final int previousStatusColor = getWindow().getStatusBarColor();
         final int previousNavigationColor = getWindow().getNavigationBarColor();
         final int previousSystemUi = getWindow().getDecorView().getSystemUiVisibility();
         int canvasColor = androidx.core.content.ContextCompat.getColor(this, R.color.settings_background);
         getWindow().setStatusBarColor(canvasColor);
         getWindow().setNavigationBarColor(canvasColor);
-        getWindow().getDecorView().setSystemUiVisibility(previousSystemUi
-                | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        int lightBarFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        getWindow().getDecorView().setSystemUiVisibility(getResources().getBoolean(R.bool.light_system_bars)
+                ? previousSystemUi | lightBarFlags : previousSystemUi & ~lightBarFlags);
         findViewById(R.id.settingsRoot).addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View view) { }
