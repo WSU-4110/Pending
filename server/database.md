@@ -77,7 +77,8 @@ create table tasks (
   created_at timestamptz not null default current_timestamp,
   updated_at timestamptz not null default current_timestamp,
   resolved_at timestamptz,
-  deleted_at timestamptz
+  deleted_at timestamptz,
+  category varchar
 );
 ```
 

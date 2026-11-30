@@ -51,4 +51,14 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired JWT token.");
     }
 
+    @DeleteMapping("/account")
+    public ResponseEntity<String> deleteAccount(@AuthenticationPrincipal Long userId) {
+        if(userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not authenticated.");
+        }
+
+        authService.deleteAccount(userId);
+        return ResponseEntity.ok("Account and all associated data has been deleted.");
+    }
+
 }
