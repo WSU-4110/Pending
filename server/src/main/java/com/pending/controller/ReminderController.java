@@ -4,6 +4,7 @@ import com.pending.model.PendingItem;
 import com.pending.model.Reminder;
 import com.pending.repository.PendingItemRepository;
 import com.pending.repository.ReminderRepository;
+import com.pending.service.ReminderNotificationService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,10 +21,12 @@ public class ReminderController {
 
     private final ReminderRepository reminderRepository;
     private final PendingItemRepository pendingItemRepository;
+    private final ReminderNotificationService reminderNotificationService;
 
-    public ReminderController(ReminderRepository reminderRepository, PendingItemRepository pendingItemRepository) {
+    public ReminderController(ReminderRepository reminderRepository, PendingItemRepository pendingItemRepository, ReminderNotificationService reminderNotificationService) {
         this.reminderRepository = reminderRepository;
         this.pendingItemRepository = pendingItemRepository;
+        this.reminderNotificationService = reminderNotificationService;
     }
 
     @GetMapping
@@ -73,5 +76,15 @@ public class ReminderController {
                     return ResponseEntity.ok("Reminder deleted.");
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/test-email/{taskId}")
+    public ResponseEntity<String> sendTestReminderEmail(@PathVariable Long taskId, @AuthenticationPrincipal Long userId) {
+        if(userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not authenticated.");
+        }
+
+        reminderNotificationService.sendTestReminderEmail(taskId, userId);
+        return ResponseEntity.ok("Test reminder email sent");
     }
 }

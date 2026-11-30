@@ -49,4 +49,6 @@ public interface ReminderRepository extends JpaRepository<Reminder, Long> {
     @Modifying
     @Transactional
     void deleteByTaskId(Long taskId);
+
+    List<Reminder> findByReminderTimeLessThanEqual(OffsetDateTime now);
 }

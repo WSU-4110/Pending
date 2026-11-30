@@ -1,5 +1,7 @@
 package com.pending.service;
 
+import com.pending.model.PendingItem;
+import com.pending.model.PendingUser;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -11,11 +13,19 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @Service
 public class EmailService {
+
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("MMM d, yyyy");
+    private static final DateTimeFormatter REMINDER_TIME_FORMAT = DateTimeFormatter.ofPattern("MMM d, yyyy 'at' h:mm a 'UTC'");
 
     @Value("${resend.api.key}")
     private String resendAPIKey;
@@ -27,40 +37,6 @@ public class EmailService {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public void sendVerificationEmail(String toEmail, String firstName, String lastName, String code) {
-        Map<String, Object> payload = getVerificationPayload(toEmail, firstName, code);
-
-        try {
-            String requestBody = objectMapper.writeValueAsString(payload);
-
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("https://api.resend.com/emails"))
-                    .header("Authorization", "Bearer " + resendAPIKey)
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(requestBody))
-                    .build();
-
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-
-            if(response.statusCode() >= 400) {
-                System.err.println("RESEND API ERROR: " + response.body());
-                throw new ResponseStatusException(
-                        HttpStatus.INTERNAL_SERVER_ERROR,
-                        "Failed to send verification email via Resend: " + response.body()
-                );
-            }
-
-        } catch(ResponseStatusException e) {
-            throw e;
-        } catch(Exception e) {
-            throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Error sending verification email",
-                    e
-            );
-        }
-    }
-
-    private @NonNull Map<String, Object> getVerificationPayload(String toEmail, String firstName, String code) {
         String htmlContent = """
                 <body
                     style="
@@ -199,11 +175,248 @@ public class EmailService {
                 </body>
                 """.formatted(firstName, code);
 
-        return Map.of(
+        String subject = "Your Pending Verification Code: " + code;
+        sendEmail(toEmail, subject, htmlContent);
+    }
+
+    public void sendTaskReminderEmail(PendingUser user, PendingItem task, OffsetDateTime reminderTime) {
+        String title = escapeHtml(task.getTitle());
+        String waitingOn = (task.getWaitingOn() != null && !task.getWaitingOn().isBlank())
+                ? escapeHtml(task.getWaitingOn()) : "Not Specified";
+        String startDate = task.getStartDate() != null
+                ? escapeHtml(task.getStartDate().format(DATE_FORMAT)) : "Not set";
+        String expectedDate = task.getExpectedResponseDate() != null
+                ? escapeHtml(task.getExpectedResponseDate().format(DATE_FORMAT)) : "Not set";
+        String notes = (task.getNotes() != null && !task.getNotes().isBlank())
+                ? escapeHtml(task.getNotes().replace("\n", "<br>")) : "No additional notes.";
+        String scheduledFor = reminderTime != null
+                ? reminderTime.withOffsetSameInstant(ZoneOffset.UTC).format(REMINDER_TIME_FORMAT)
+                : "Immediate Reminder";
+
+        String statusLabel = formatStatus(task.getStatus());
+        String priorityLabel = formatPriority(task.getPriority());
+
+        boolean isOverdue = task.getExpectedResponseDate() != null
+                && task.getExpectedResponseDate().isBefore(LocalDate.now())
+                && (task.getStatus() == null || task.getStatus() < 3);
+
+        String dueDateColor = isOverdue ? "#F44336" : "#203D35";
+        String overDueBadge = isOverdue
+                ? "<span style=\"display:inline-block; background-color:#FDECEA; color:#F44336; font-size:12px; font-weight:bold; padding:4px 10px; border-radius:12px; margin-let:8px;\">OVERDUE</span>"
+                : "";
+
+        String htmlContent = """
+                <body
+                    style="
+                        margin: 0;
+                        padding: 0;
+                        background-color: #f7faf8;
+                        font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif;
+                        -webkit-font-smoothing: antialiased;
+                        "
+                >
+                    <table
+                        role="presentation"
+                        width="100%%"
+                        cellspacing="0"
+                        cellpadding="0"
+                        style="background-color: #f7faf8; padding: 24px 12px;"
+                    >
+                        <tr>
+                            <td align="center">
+                                <table
+                                    role="presentation"
+                                    width="100%%"
+                                    cellspacing="0"
+                                    cellpadding="0"
+                                    style="
+                                        max-width: 560px;
+                                        background-color: #ffffff;
+                                        border-radius: 16px;
+                                        border: 1px solid #e2f3ec;
+                                        overflow: hidden;
+                                    "
+                                >
+                                    <tr>
+                                        <td style="background-color: #2b806b; padding: 20px 24px; color: #ffffff;">
+                                            <div style="font-size: 12px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.9;">
+                                                Pending Task Reminder
+                                            </div>
+                                            <h1 style="margin: 6px 0 0 0; font-size: 22px; line-height: 1.3;">%s</h1>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 24px;">
+                                            <p style="margin: 0 0 16px 0; font-size: 15px; color: #203d35;">
+                                                Hi %s, here is your scheduled reminder for this pending task:
+                                            </p>
+                                            <table
+                                                role="presentation"
+                                                width="100%%"
+                                                cellspacing="0"
+                                                cellpadding="0"
+                                                style="
+                                                    background-color: #f7faf8;
+                                                    border-radius: 2px;
+                                                    padding: 16px;
+                                                    margin-bottom: 16px;
+                                                "
+                                            >
+                                                <tr>
+                                                    <td style="padding: 6px 0; font-size: 13px; color: #64736e; width: 42%%;">
+                                                        Waiting On
+                                                    </td>
+                                                    <td style="padding: 6px 0; font-size: 14px; font-weight: bold; color: #203d35;">
+                                                        %s
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 6px 0; font-size: 13px; color: #64736e">Start Date</td>
+                                                    <td style="padding: 6px 0; font-size: 14px; color: #203d35">%s</td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 6px 0; font-size: 13px; color: #64736e">Expected Response</td>
+                                                    <td style="padding: 6px 0; font-size: 14px; font-weight: bold; color: %s">%s%s</td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 6px 0; font-size: 13px; color: #64736e">Status</td>
+                                                    <td style="padding: 6px 0; font-size: 14px; color: #203d35">%s</td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 6px 0; font-size: 13px; color: #64736e">Priority</td>
+                                                    <td style="padding: 6px 0; font-size: 14px; color: #203d35">%s</td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 6px 0; font-size: 13px; color: #64736e">Reminder Time</td>
+                                                    <td style="padding: 6px 0; font-size: 14px; color: #203d35">%s</td>
+                                                </tr>
+                                            </table>
+                                            <div style="background-color: #e2f3ec; border-radius: 12px; padding: 14px 16px;">
+                                                <div
+                                                    style="
+                                                        font-size: 12px;
+                                                        font-weight: bold;
+                                                        text-transform: uppercase;
+                                                        color: #2b806b;
+                                                        margin-bottom: 6px;
+                                                    "
+                                                >
+                                                    Notes
+                                                </div>
+                                                <div style="font-size: 14px; line-height: 1.5; color: #203d35">%s</div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td
+                                            style="
+                                                padding: 16px 24px;
+                                                border-top: 1px solid #e2f3ec;
+                                                font-size: 12px;
+                                                color: #64736e;
+                                                text-align: center;
+                                            "
+                                        >
+                                            Sent by Pending &bull; Open the app to update or resolve this task.
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+                </body>
+                """.formatted(
+                        title,
+                        escapeHtml(user.getFirstName()),
+                        waitingOn,
+                        startDate,
+                        dueDateColor,
+                        expectedDate,
+                        overDueBadge,
+                        statusLabel,
+                        priorityLabel,
+                        scheduledFor,
+                        notes
+                );
+
+        String subject = (isOverdue ? "[Overdue] " : "") + "Reminder: " + task.getTitle();
+        sendEmail(user.getEmail(), subject, htmlContent);
+    }
+
+    private void sendEmail(String toEmail, String subject, String htmlContent) {
+        Map<String, Object> payload = Map.of(
                 "from", fromEmail,
                 "to", List.of(toEmail),
-                "subject", "Your Pending Verification Code: " + code,
+                "subject", subject,
                 "html", htmlContent
         );
+
+        try {
+            String requestBody = objectMapper.writeValueAsString(payload);
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.resend.com/emails"))
+                    .header("Authorization", "Bearer " + resendAPIKey)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+            if(response.statusCode() >= 400) {
+                System.err.println("RESEND API ERROR: " + response.body());
+                throw new ResponseStatusException(
+                        HttpStatus.INTERNAL_SERVER_ERROR,
+                        "Failed to send verification email via Resend: " + response.body()
+                );
+            }
+
+        } catch(ResponseStatusException e) {
+            throw e;
+        } catch(Exception e) {
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Error sending verification email",
+                    e
+            );
+        }
+    }
+
+    private String formatStatus(Integer status) {
+        if(status == null) {
+            return "Pending";
+        }
+        return switch(status) {
+            case 0 -> "Waiting / Pending";
+            case 1 -> "In Progress";
+            case 2 -> "Follow-Up Needed";
+            case 3 -> "Resolved";
+            default -> "Status " + status;
+        };
+    }
+
+    private String formatPriority(Integer priority) {
+        if (priority == null) {
+            return "Low";
+        }
+        return switch(priority) {
+            case 0 -> "Low";
+            case 1 -> "Medium";
+            case 2 -> "High";
+            default -> "Priority " + priority;
+        };
+    }
+
+    private String escapeHtml(String text) {
+        if (text == null) {
+            return "";
+        }
+
+        return text
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
     }
 }

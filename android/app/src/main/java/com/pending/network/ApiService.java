@@ -5,6 +5,7 @@ import com.pending.model.EmailVerificationRequest;
 import com.pending.model.LoginRequest;
 import com.pending.model.PendingItem;
 import com.pending.model.RegisterRequest;
+import com.pending.model.Reminder;
 import com.pending.model.ResendVerificationRequest;
 
 import java.util.List;
@@ -49,4 +50,13 @@ public interface ApiService {
 
     @DELETE("api/items/{id}")
     Call<ResponseBody> deleteItem(@Path("id") Long id);
+
+    @GET("/api/reminders/task/{taskId}")
+    Call<List<Reminder>> getRemindersByTask(@Path("taskId") Long taskId);
+
+    @POST("/api/reminders")
+    Call<Reminder> createReminder(@Body Reminder reminder);
+
+    @DELETE("/api/reminders/{id}")
+    Call<ResponseBody> deleteReminder(@Path("id") Long id);
 }
