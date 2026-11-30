@@ -14,8 +14,7 @@
     <string name="settings_notifications_email">Email Notifications</string>
     <string name="settings_notifications_email_detail">When enabled, app notifications will also be sent to your email.</string>
     <string name="settings_notifications_sign_in">Sign in again to manage notifications for your account.</string>
-    <string name="settings_appearance">Appearance</string>
-    <string name="settings_appearance_detail">Theme preferences</string>
+    <string name="settings_dark_theme">Dark Theme</string>
     <string name="settings_privacy">Privacy &amp; data</string>
     <string name="settings_privacy_detail">Storage and export controls</string>
     <string name="settings_security">Authorization &amp; security</string>

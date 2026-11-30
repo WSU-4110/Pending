@@ -1,5 +1,9 @@
 package com.pending;
 
+import static androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO;
+import static androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES;
+
+import android.app.UiModeManager;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -18,6 +22,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.fragment.app.FragmentManager;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -430,6 +435,10 @@ public class MainActivity extends AppCompatActivity {
 
             showLoginScreen();
         });
+
+        MaterialSwitch darkThemeSwitch = findViewById(R.id.settingsAppearanceSwitch);
+        darkThemeSwitch.setChecked(AppCompatDelegate.getDefaultNightMode() == MODE_NIGHT_YES);
+        darkThemeSwitch.setOnCheckedChangeListener((button, checked) -> AppCompatDelegate.setDefaultNightMode(checked? MODE_NIGHT_YES : MODE_NIGHT_NO));
 
         com.google.android.material.bottomnavigation.BottomNavigationView bottomNav =
                 findViewById(R.id.bottomNavigation);
