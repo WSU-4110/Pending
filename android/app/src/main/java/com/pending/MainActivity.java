@@ -1,13 +1,7 @@
 package com.pending;
 
 import android.content.Intent;
-import android.graphics.Color;
 import android.os.Bundle;
-
-import android.text.InputType;
-import android.view.Gravity;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
 
 import android.text.TextUtils;
 import android.view.View;
@@ -16,11 +10,9 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.fragment.app.FragmentManager;
 
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import androidx.appcompat.app.AppCompatActivity;
+
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.pending.model.AuthResponse;
 import com.pending.model.PendingItem;
@@ -29,18 +21,9 @@ import com.pending.repository.NetworkCallback;
 import com.pending.repository.PendingRepository;
 import com.pending.settings.NotificationPreferences;
 import com.pending.settings.NotificationSettingsActivity;
+import com.pending.settings.PrivacyDataSettingsActivity;
 
-import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.Date;
 import java.util.Locale;
-import java.text.SimpleDateFormat;
-
-import androidx.recyclerview.widget.RecyclerView;
-import androidx.recyclerview.widget.LinearLayoutManager;
-
-
-import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
   
@@ -420,6 +403,9 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.settingsNotificationsEntry).setOnClickListener(v ->
                 startActivity(new Intent(this, NotificationSettingsActivity.class)));
+
+        findViewById(R.id.settingsPrivacyDataEntry).setOnClickListener(v ->
+                startActivity(new Intent(this, PrivacyDataSettingsActivity.class)));
 
         findViewById(R.id.logoutButton).setOnClickListener(v -> {
             sessionManager.logout();
