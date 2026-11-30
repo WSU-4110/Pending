@@ -186,8 +186,7 @@
                         android:minHeight="64dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingVertical="10dp"
-                        android:enabled="false">
+                        android:paddingVertical="10dp">
                         <ImageView
                             android:layout_width="36dp"
                             android:layout_height="36dp"
@@ -214,12 +213,12 @@
                                 android:text="@string/settings_appearance_detail"
                                 android:layout_marginTop="3dp"/>
                         </LinearLayout>
-                        <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/settings_ic_chevron"
-                            app:tint="@color/settings_muted"
-                            android:importantForAccessibility="no"/>
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/settingsDarkTheme"
+                            android:saveEnabled="false"
+                            android:layout_width="wrap_content"
+                            android:layout_height="48dp"
+                            android:contentDescription="@string/settings_appearance_detail"/>
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
