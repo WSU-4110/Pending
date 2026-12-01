@@ -22,6 +22,7 @@ import androidx.fragment.app.FragmentManager;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.pending.model.AppPreferences;
 import com.pending.model.AuthResponse;
 import com.pending.model.PendingItem;
 import com.pending.network.SessionManager;
@@ -115,6 +116,7 @@ public class MainActivity extends AppCompatActivity {
         repository.verifySession(new NetworkCallback<Boolean>() {
             @Override
             public void onSuccess(Boolean result) {
+                syncPreferencesFromServer();
                 showDashboardScreen();
             }
 
@@ -194,6 +196,7 @@ public class MainActivity extends AppCompatActivity {
                                         firstName != null ? firstName : "")
                                 .apply();
 
+                        syncPreferencesFromServer();
                         Toast.makeText(MainActivity.this,
                                 "Logged in successfully!",
                                 Toast.LENGTH_SHORT).show();
@@ -418,8 +421,14 @@ public class MainActivity extends AppCompatActivity {
                 findViewById(R.id.settingsDarkTheme);
         int nightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
         darkTheme.setChecked(nightMode == Configuration.UI_MODE_NIGHT_YES);
-        darkTheme.setOnCheckedChangeListener((button, checked) ->
-                ((PendingApplication) getApplication()).setDarkTheme(checked));
+        darkTheme.setOnCheckedChangeListener((button, checked) -> {
+                ((PendingApplication) getApplication()).setDarkTheme(checked);
+                NotificationPreferences prefs = NotificationPreferences.forSignedInUser(MainActivity.this);
+                if(prefs != null) {
+                    prefs.pushToServer(null);
+                }
+        });
+
 
         // Match the Settings canvas while this screen is visible.
         final int previousStatusColor = getWindow().getStatusBarColor();
@@ -474,9 +483,44 @@ public class MainActivity extends AppCompatActivity {
         MaterialSwitch notifications = findViewById(R.id.settingsNotificationsSwitch);
         notifications.setEnabled(notificationPreferences != null);
         if (notificationPreferences != null) {
+            final boolean[] isBindingNotifications = {false};
+
             notifications.setChecked(notificationPreferences.isNotificationsEnabled());
-            notifications.setOnCheckedChangeListener((button, checked) ->
-                    notificationPreferences.setNotificationsEnabled(checked));
+            notifications.setOnCheckedChangeListener((button, checked) -> {
+                if(isBindingNotifications[0]) return;
+                notificationPreferences.setNotificationsEnabled(checked);
+                notificationPreferences.pushToServer(new NetworkCallback<AppPreferences>() {
+                    @Override
+                    public void onSuccess(AppPreferences result) {
+
+                    }
+
+                    @Override
+                    public void onError(String errorMessage) {
+                        if(!isFinishing() && !isDestroyed()) {
+                            Toast.makeText(
+                                    MainActivity.this,
+                                    "Saved locally; failed to sync: " + errorMessage,
+                                    Toast.LENGTH_SHORT
+                            ).show();
+                        }
+                    }
+                });
+
+                notificationPreferences.syncFromServer(new NetworkCallback<AppPreferences>() {
+                    @Override
+                    public void onSuccess(AppPreferences result) {
+                        if (!isFinishing() && !isDestroyed() && findViewById(R.id.settingsRoot) != null) {
+                            isBindingNotifications[0] = true;
+                            notifications.setChecked(notificationPreferences.isNotificationsEnabled());
+                            isBindingNotifications[0] = false;
+                        }
+                    }
+
+                    @Override
+                    public void onError(String errorMessage) { }
+                });
+            });
         }
 
         findViewById(R.id.settingsNotificationsEntry).setOnClickListener(v ->
@@ -640,6 +684,7 @@ public class MainActivity extends AppCompatActivity {
                 repository.verifyEmail(email, code, new NetworkCallback<AuthResponse>() {
                     @Override
                     public void onSuccess(AuthResponse result) {
+                        syncPreferencesFromServer();
                         Toast.makeText(MainActivity.this, "Email verified successfully!", Toast.LENGTH_SHORT).show();
                         showDashboardScreen();
                     }
@@ -666,6 +711,13 @@ public class MainActivity extends AppCompatActivity {
                     }
                 });
             });
+        }
+    }
+
+    private void syncPreferencesFromServer() {
+        NotificationPreferences prefs = NotificationPreferences.forSignedInUser(this);
+        if(prefs != null) {
+            prefs.syncFromServer(null);
         }
     }
 }

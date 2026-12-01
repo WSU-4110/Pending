@@ -1,6 +1,7 @@
 package com.pending;
 
 import android.app.Application;
+import android.content.Context;
 import android.content.SharedPreferences;
 
 import androidx.appcompat.app.AppCompatDelegate;
@@ -18,6 +19,25 @@ public class PendingApplication extends Application {
         }
     }
 
+    public static boolean isDarkTheme(Context context) {
+        return context.getApplicationContext()
+                .getSharedPreferences(APPEARANCE_PREFERENCES, MODE_PRIVATE)
+                .getBoolean(DARK_THEME, false);
+    }
+
+    public static String getThemeName(Context context) {
+        return isDarkTheme(context) ? "DARK" : "LIGHT";
+    }
+
+    public static void setDarkTheme(Context context, boolean dark) {
+        context.getApplicationContext()
+                .getSharedPreferences(APPEARANCE_PREFERENCES, MODE_PRIVATE)
+                .edit()
+                .putBoolean(DARK_THEME, dark)
+                .apply();
+        applyTheme(dark);
+    }
+
     void setDarkTheme(boolean dark) {
         getSharedPreferences(APPEARANCE_PREFERENCES, MODE_PRIVATE)
                 .edit().putBoolean(DARK_THEME, dark).apply();
@@ -25,7 +45,11 @@ public class PendingApplication extends Application {
     }
 
     private static void applyTheme(boolean dark) {
-        AppCompatDelegate.setDefaultNightMode(dark
-                ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO);
+        int desiredMode = dark
+                ? AppCompatDelegate.MODE_NIGHT_YES
+                : AppCompatDelegate.MODE_NIGHT_NO;
+        if(AppCompatDelegate.getDefaultNightMode() != desiredMode) {
+            AppCompatDelegate.setDefaultNightMode(desiredMode);
+        }
     }
 }
