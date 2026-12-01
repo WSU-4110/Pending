@@ -31,6 +31,10 @@
             android:label="@string/settings_notifications_title"
             android:theme="@style/Theme.Pending.NotificationSettings" />
 
+        <activity android:name=".settings.PrivacyDataSettingsActivity"
+            android:exported="false"
+            android:label="@string/PrivacyData"/>
+
         <activity
             android:name=".TaskDetailsActivity"
             android:exported="false" />
