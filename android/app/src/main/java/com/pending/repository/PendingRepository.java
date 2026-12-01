@@ -136,6 +136,28 @@ public class PendingRepository {
         });
     }
 
+    public void deleteAccount(NetworkCallback<String> callback) {
+        apiService.deleteAccount().enqueue(new Callback<ResponseBody>() {
+            @Override
+            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+                if (response.isSuccessful()) {
+                    sessionManager.logout();
+                    callback.onSuccess("Account deleted.");
+                } else if (response.code() == 401) {
+                    sessionManager.logout();
+                    callback.onError("Session expired. Please sign in again.");
+                } else {
+                    callback.onError("Failed to delete account (" + response.code() + ")");
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ResponseBody> call, Throwable t) {
+                callback.onError("Network failure: " + t.getMessage());
+            }
+        });
+    }
+
     public boolean isLoggedIn() {
         return sessionManager.isLoggedIn();
     }

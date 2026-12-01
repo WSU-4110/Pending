@@ -12,6 +12,7 @@ import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.materialswitch.MaterialSwitch;
@@ -46,31 +47,12 @@ public class MainActivity extends AppCompatActivity {
                 androidx.core.content.ContextCompat.checkSelfPermission(
                         this, android.Manifest.permission.POST_NOTIFICATIONS)
                         != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            showBrandedNotificationPrompt();
+            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS);
         } else if (repository != null) {
             repository.syncRemindersOnStartup();
         }
     }
 
-    private void showBrandedNotificationPrompt() {
-        View dialogView = getLayoutInflater().inflate(R.layout.dialog_notification_permission, null);
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setView(dialogView)
-                .setCancelable(true)
-                .create();
-
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-        }
-
-        dialogView.findViewById(R.id.btnAllowNotifications).setOnClickListener(v -> {
-            dialog.dismiss();
-            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS);
-        });
-
-        dialogView.findViewById(R.id.btnSkipNotifications).setOnClickListener(v -> dialog.dismiss());
-        dialog.show();
-    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
