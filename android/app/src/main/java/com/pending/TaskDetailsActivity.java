@@ -2,7 +2,6 @@ package com.pending;
 
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
@@ -19,9 +18,6 @@ public class TaskDetailsActivity extends AppCompatActivity {
 
     private LocalTaskStore.Task task;
     private LinearLayout body;
-
-    private final int green = 0xFF2B806B;
-    private final int ink = 0xFF203D35;
 
     private int dp(int n) {
         return (int) (
@@ -47,7 +43,7 @@ public class TaskDetailsActivity extends AppCompatActivity {
 
     private void base() {
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(0xFFF7FAF8);
+        scroll.setBackgroundColor(getColor(R.color.background));
 
         body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -65,7 +61,7 @@ public class TaskDetailsActivity extends AppCompatActivity {
 
         t.setText(value);
         t.setTextSize(size);
-        t.setTextColor(ink);
+        t.setTextColor(getColor(R.color.darkText));
 
         t.setPadding(0, dp(8), 0, dp(8));
 
@@ -77,10 +73,10 @@ public class TaskDetailsActivity extends AppCompatActivity {
 
         b.setText(title);
         b.setAllCaps(false);
-        b.setTextColor(Color.WHITE);
+        b.setTextColor(getColor(R.color.on_primary));
 
         b.setBackgroundTintList(
-                android.content.res.ColorStateList.valueOf(green)
+                android.content.res.ColorStateList.valueOf(getColor(R.color.primary))
         );
 
         LinearLayout.LayoutParams p =
@@ -98,7 +94,7 @@ public class TaskDetailsActivity extends AppCompatActivity {
 
         e.setHint(hint);
         e.setText(value);
-        e.setTextColor(ink);
+        e.setTextColor(getColor(R.color.darkText));
 
         body.addView(e);
 

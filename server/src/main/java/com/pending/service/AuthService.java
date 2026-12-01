@@ -225,4 +225,14 @@ public class AuthService {
         );
     }
 
+    @Transactional
+    public void deleteAccount(Long userId) {
+        PendingUser user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "User account not found."
+                ));
+        userRepository.delete(user);
+    }
+
 }
