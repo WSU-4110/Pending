@@ -288,6 +288,10 @@ public class CreateTaskActivity extends AppCompatActivity {
                     repository.deleteItem(existingTaskId, new NetworkCallback<String>() {
                         @Override
                         public void onSuccess(String result) {
+                            if (existingReminderId != null) {
+                                com.pending.notifications.ReminderScheduler.cancelById(
+                                        CreateTaskActivity.this, existingReminderId);
+                            }
                             Toast.makeText(CreateTaskActivity.this, "Task deleted", Toast.LENGTH_SHORT).show();
                             setResult(RESULT_OK);
                             finish();
@@ -315,6 +319,7 @@ public class CreateTaskActivity extends AppCompatActivity {
         String isoReminderTime = toIsoUTC(selectedReminderCalendar);
 
         if(existingReminderId != null) {
+            com.pending.notifications.ReminderScheduler.cancelById(CreateTaskActivity.this, existingReminderId);
             repository.deleteReminder(existingReminderId, new NetworkCallback<Void>() {
                 @Override
                 public void onSuccess(Void result) {
@@ -335,6 +340,11 @@ public class CreateTaskActivity extends AppCompatActivity {
         repository.createReminder(taskId, isoReminderTime, new NetworkCallback<Reminder>() {
             @Override
             public void onSuccess(Reminder result) {
+                String taskTitle = ((EditText) findViewById(R.id.taskTitleInput)).getText().toString().trim();
+                String waitingOn = ((EditText) findViewById(R.id.taskWaitingOnInput)).getText().toString().trim();
+                com.pending.notifications.ReminderScheduler.scheduleSingle(
+                        CreateTaskActivity.this, result, taskTitle, waitingOn);
+
                 saveButton.setEnabled(true);
                 Toast.makeText(CreateTaskActivity.this, successMessage + " (reminder scheduled)", Toast.LENGTH_SHORT).show();
                 setResult(RESULT_OK);
