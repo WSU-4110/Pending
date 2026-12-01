@@ -84,11 +84,12 @@ public final class PendingOverviewController {
     visible(R.id.pendingUiWeek, overview);
     visible(R.id.pendingUiFiltersScroll, overview);
     renderCategories(Collections.emptyList());
-    root.findViewById(R.id.pendingUiBell)
-        .setOnClickListener(
-            v ->
-                Toast.makeText(a, "Notifications are not available yet", Toast.LENGTH_SHORT)
-                    .show());
+      root.findViewById(R.id.pendingUiBell)
+              .setOnClickListener(
+                      v ->
+                              a.startActivity(
+                                      new android.content.Intent(
+                                              a, com.pending.settings.NotificationSettingsActivity.class)));
     root.findViewById(R.id.pendingUiNavPending).setOnClickListener(v -> h.home());
     root.findViewById(R.id.pendingUiNavCompleted)
         .setOnClickListener(

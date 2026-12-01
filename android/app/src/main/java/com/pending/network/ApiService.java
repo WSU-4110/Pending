@@ -59,4 +59,7 @@ public interface ApiService {
 
     @DELETE("/api/reminders/{id}")
     Call<ResponseBody> deleteReminder(@Path("id") Long id);
+
+    @GET("api/reminders")
+    Call<List<Reminder>> getAllReminders();
 }

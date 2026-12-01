@@ -132,8 +132,43 @@ public class PendingDetailsActivity extends AppCompatActivity {
                 : task.getNotes());
     text(R.id.detailsComplete)
         .setText(PendingTaskPresentation.completed(task) ? "✓  Completed" : "✓  Mark as completed");
+    renderReminder();
     enable(!saving);
   }
+
+    private void renderReminder() {
+        TextView reminderView = findViewById(R.id.detailsReminder);
+        if (reminderView == null || task == null || task.getId() == null) return;
+
+        reminderView.setText("Checking reminder…");
+        repository.getRemindersByTask(task.getId(), new NetworkCallback<List<com.pending.model.Reminder>>() {
+            @Override
+            public void onSuccess(List<com.pending.model.Reminder> reminders) {
+                if (isFinishing() || isDestroyed()) return;
+                if (reminders == null || reminders.isEmpty()) {
+                    reminderView.setText("No reminder scheduled");
+                    return;
+                }
+                long millis = com.pending.notifications.ReminderScheduler.parseIsoToMillis(
+                        reminders.get(0).getReminderTime());
+                if (millis > 0) {
+                    String formatted = new java.text.SimpleDateFormat(
+                            "EEE, MMM d 'at' h:mm a", Locale.getDefault())
+                            .format(new Date(millis));
+                    reminderView.setText(formatted);
+                } else {
+                    reminderView.setText(reminders.get(0).getReminderTime());
+                }
+            }
+
+            @Override
+            public void onError(String error) {
+                if (!isFinishing() || isDestroyed()) {
+                    reminderView.setText("No reminder scheduled");
+                }
+            }
+        });
+    }
 
   private String displayDueDate() {
     String value = PendingTaskPresentation.due(task);

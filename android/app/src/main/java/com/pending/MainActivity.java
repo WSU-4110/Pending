@@ -47,6 +47,47 @@ public class MainActivity extends AppCompatActivity {
     private PendingRepository repository;
     private SessionManager sessionManager;
 
+    private final androidx.activity.result.ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(
+                    new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+                    isGranted -> {
+                        if (isGranted && repository != null) {
+                            repository.syncRemindersOnStartup();
+                        }
+                    }
+            );
+
+    private void ensureNotificationPermissionAndSync() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                androidx.core.content.ContextCompat.checkSelfPermission(
+                        this, android.Manifest.permission.POST_NOTIFICATIONS)
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            showBrandedNotificationPrompt();
+        } else if (repository != null) {
+            repository.syncRemindersOnStartup();
+        }
+    }
+
+    private void showBrandedNotificationPrompt() {
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_notification_permission, null);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(dialogView)
+                .setCancelable(true)
+                .create();
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        dialogView.findViewById(R.id.btnAllowNotifications).setOnClickListener(v -> {
+            dialog.dismiss();
+            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS);
+        });
+
+        dialogView.findViewById(R.id.btnSkipNotifications).setOnClickListener(v -> dialog.dismiss());
+        dialog.show();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -320,7 +361,9 @@ public class MainActivity extends AppCompatActivity {
     private com.pending.ui.PendingOverviewController pendingUi;
     private androidx.activity.OnBackPressedCallback pendingBack;
 
-    private void showDashboardScreen() { showPendingScreen(false); }
+    private void showDashboardScreen() {
+        ensureNotificationPermissionAndSync();
+        showPendingScreen(false); }
 
     private void showPendingScreen(boolean overview) {
         disposePendingScreen();
@@ -422,6 +465,7 @@ public class MainActivity extends AppCompatActivity {
                 startActivity(new Intent(this, NotificationSettingsActivity.class)));
 
         findViewById(R.id.logoutButton).setOnClickListener(v -> {
+            com.pending.notifications.ReminderScheduler.clearAll(this);
             sessionManager.logout();
             getPreferences(MODE_PRIVATE)
                     .edit()

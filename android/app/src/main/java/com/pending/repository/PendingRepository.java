@@ -21,8 +21,10 @@ import retrofit2.Response;
 public class PendingRepository {
     private final ApiService apiService;
     private final SessionManager sessionManager;
+    private final Context appContext;
 
     public PendingRepository(Context context) {
+        this.appContext = context.getApplicationContext();
         this.apiService = RetrofitClient.getInstance(context);
         this.sessionManager = SessionManager.getInstance(context);
     }
@@ -315,6 +317,43 @@ public class PendingRepository {
             @Override
             public void onFailure(Call<ResponseBody> call, Throwable t) {
                 callback.onError("Network error: " + t.getMessage());
+            }
+        });
+    }
+
+    public void syncRemindersOnStartup() {
+        if (sessionManager == null || !sessionManager.isLoggedIn()) {
+            return;
+        }
+
+        apiService.getAllReminders().enqueue(new Callback<List<Reminder>>() {
+            @Override
+            public void onResponse(Call<List<Reminder>> call, Response<List<Reminder>> response) {
+                if (!response.isSuccessful() || response.body() == null) {
+                    return;
+                }
+                List<Reminder> reminders = response.body();
+
+                apiService.getAllItems().enqueue(new Callback<List<PendingItem>>() {
+                    @Override
+                    public void onResponse(Call<List<PendingItem>> call2, Response<List<PendingItem>> itemsResponse) {
+                        List<PendingItem> items = (itemsResponse.isSuccessful() && itemsResponse.body() != null)
+                                ? itemsResponse.body()
+                                : java.util.Collections.emptyList();
+                        com.pending.notifications.ReminderScheduler.syncAll(appContext, reminders, items);
+                    }
+
+                    @Override
+                    public void onFailure(Call<List<PendingItem>> call2, Throwable t) {
+                        com.pending.notifications.ReminderScheduler.syncAll(
+                                appContext, reminders, java.util.Collections.emptyList());
+                    }
+                });
+            }
+
+            @Override
+            public void onFailure(Call<List<Reminder>> call, Throwable t) {
+
             }
         });
     }
