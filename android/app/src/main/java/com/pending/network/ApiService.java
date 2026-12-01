@@ -36,6 +36,9 @@ public interface ApiService {
     @GET("api/auth/verify")
     Call<ResponseBody> verifyToken();
 
+    @DELETE("api/auth/account")
+    Call<ResponseBody> deleteAccount();
+
     @GET("api/items")
     Call<List<PendingItem>> getAllItems();
 
