@@ -6,11 +6,85 @@
     <color name="secondary">#3E9380</color>
     <color name="background">#F7FAF8</color>
     <color name="darkText">#203D35</color>
-    <color name="mutedText">#64736E</color>
+    <color name="mutedText">#53645E</color>
     <color name="lightMint">#E2F3EC</color>
-    <color name="taskOverdue">#F44336</color>
+    <color name="taskOverdue">#B33B3B</color>
     <color name="taskCloseToDue">#FFC107</color>
     <color name="taskPending">#51FF06</color>
+
+    <!-- Shared surfaces and branding -->
+    <color name="pastel_background">@color/background</color>
+    <color name="pastel_ink">@color/darkText</color>
+    <color name="pastel_muted">@color/mutedText</color>
+    <color name="pastel_white">#FFFFFF</color>
+    <color name="pastel_sage">#A5D4BB</color>
+    <color name="pastel_mint">@color/lightMint</color>
+    <color name="pastel_soft">#EAF4EF</color>
+    <color name="pastel_blush">#F7DCE5</color>
+    <color name="pastel_action">@color/primary</color>
+    <color name="pastel_outline">#81968B</color>
+    <color name="pastel_pale_pink">#FCEBF0</color>
+
+    <!-- Screen-specific aliases -->
+    <color name="auth_background">@color/pastel_background</color>
+    <color name="auth_sage">@color/pastel_sage</color>
+    <color name="auth_ink">@color/pastel_ink</color>
+    <color name="auth_deep">@color/pastel_action</color>
+    <color name="auth_mint">@color/pastel_mint</color>
+    <color name="auth_soft_sage">@color/pastel_soft</color>
+    <color name="auth_pink">@color/pastel_blush</color>
+    <color name="auth_accent_pink">@color/brand_pink</color>
+    <color name="auth_white">@color/pastel_white</color>
+    <color name="auth_muted">@color/pastel_muted</color>
+    <color name="auth_error">@color/taskOverdue</color>
+    <color name="settings_sage">@color/pastel_sage</color>
+    <color name="settings_ink">@color/pastel_ink</color>
+    <color name="settings_deep">@color/pastel_action</color>
+    <color name="settings_mint">@color/pastel_mint</color>
+    <color name="settings_soft_sage">@color/pastel_soft</color>
+    <color name="settings_pink">@color/pastel_blush</color>
+    <color name="settings_accent_pink">@color/brand_pink</color>
+    <color name="settings_background">@color/pastel_background</color>
+    <color name="settings_white">@color/pastel_white</color>
+    <color name="settings_muted">@color/pastel_muted</color>
+    <color name="settings_error">@color/taskOverdue</color>
+    <color name="task_details_background">@color/pastel_background</color>
+    <color name="task_details_sage">@color/pastel_sage</color>
+    <color name="task_details_ink">@color/pastel_ink</color>
+    <color name="task_details_deep">@color/pastel_action</color>
+    <color name="task_details_mint">@color/pastel_mint</color>
+    <color name="task_details_soft_sage">@color/pastel_soft</color>
+    <color name="task_details_pink">@color/pastel_blush</color>
+    <color name="task_details_accent_pink">@color/brand_pink</color>
+    <color name="task_details_white">@color/pastel_white</color>
+    <color name="task_details_muted">@color/pastel_muted</color>
+    <color name="task_details_error">@color/taskOverdue</color>
+
+    <!-- Component colors -->
+    <color name="on_primary">#FFFFFF</color>
+    <color name="theme_secondary">#267A67</color>
+    <color name="on_secondary">#FFFFFF</color>
+    <color name="detail_label">#536C62</color>
+    <color name="delete_text">#9A3245</color>
+    <color name="legacy_delete_text">#B33B3B</color>
+    <color name="delete_background">#FCECEC</color>
+    <color name="pink_link">#A35370</color>
+    <color name="task_border">#D9E4DE</color>
+    <color name="task_marker">#EF8B30</color>
+    <color name="brand_pink">#EF9FAF</color>
+    <color name="wave_mint">#D8EEE4</color>
+    <color name="wave_sparkle">#F3ABC1</color>
+    <color name="sage_ripple">#CEE5D5</color>
+    <color name="pink_ripple">#F3CFDC</color>
+    <color name="pink_gradient">#FFF3F6</color>
+    <color name="progress_track">#FBE4EA</color>
+    <color name="progress_start">#588864</color>
+    <color name="progress_end">#8BB18A</color>
+    <color name="green_gradient_start">#87AA84</color>
+    <color name="green_gradient_end">#518663</color>
+    <color name="logo_green">#85A783</color>
+    <color name="logo_mark">#FFFFFF</color>
+    <color name="summary_overlay">#33FFFFFF</color>
     <color name="notification_settings_background">#FCF7F6</color>
     <color name="notification_settings_card">@color/white</color>
     <color name="notification_settings_text">@color/darkText</color>
@@ -21,4 +95,16 @@
     <color name="notification_settings_pink">#FCE3E6</color>
     <color name="notification_settings_accent_pink">#EF9FAF</color>
     <color name="notification_settings_switch_on_thumb">@color/white</color>
+
+    <!-- Welcome illustration -->
+    <color name="welcome_hero_frame">#98B6A1</color>
+    <color name="welcome_hero_bezel">#CADBC9</color>
+    <color name="welcome_hero_dial_border">#C7D7C6</color>
+    <color name="welcome_hero_tick">#ACC1AE</color>
+    <color name="welcome_hero_green">#789B86</color>
+    <color name="welcome_hero_sparkle">#769C76</color>
+    <color name="welcome_hero_pink">#C58092</color>
+    <color name="welcome_hero_card_detail">#64736E</color>
+    <color name="welcome_hero_card_status">#476350</color>
+    <color name="welcome_hero_reminder_detail">#754B56</color>
 </resources>
