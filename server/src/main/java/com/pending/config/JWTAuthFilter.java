@@ -45,7 +45,7 @@ public class JWTAuthFilter extends OncePerRequestFilter {
 
             if(userId != null
                     && SecurityContextHolder.getContext().getAuthentication() == null
-                    && userRepository.existsById(userId)) {
+                    && userRepository.existsByIdAndDeletedAtIsNull(userId)) {
 
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(

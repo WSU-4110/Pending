@@ -58,7 +58,7 @@ public class AuthController {
         }
 
         authService.deleteAccount(userId);
-        return ResponseEntity.ok("Account and all associated data has been deleted.");
+        return ResponseEntity.ok("Account marked for deletion. All data will be permanently removed after 10 days.");
     }
 
 }

@@ -1,5 +1,6 @@
 package com.pending.network;
 
+import com.pending.model.AppPreferences;
 import com.pending.model.AuthResponse;
 import com.pending.model.EmailVerificationRequest;
 import com.pending.model.LoginRequest;
@@ -54,15 +55,21 @@ public interface ApiService {
     @DELETE("api/items/{id}")
     Call<ResponseBody> deleteItem(@Path("id") Long id);
 
-    @GET("/api/reminders/task/{taskId}")
+    @GET("api/reminders/task/{taskId}")
     Call<List<Reminder>> getRemindersByTask(@Path("taskId") Long taskId);
 
-    @POST("/api/reminders")
+    @POST("api/reminders")
     Call<Reminder> createReminder(@Body Reminder reminder);
 
-    @DELETE("/api/reminders/{id}")
+    @DELETE("api/reminders/{id}")
     Call<ResponseBody> deleteReminder(@Path("id") Long id);
 
     @GET("api/reminders")
     Call<List<Reminder>> getAllReminders();
+
+    @GET("api/preferences/app")
+    Call<AppPreferences> getAppPreferences();
+
+    @PUT("api/preferences/app")
+    Call<AppPreferences> updateAppPreferences(@Body AppPreferences preferences);
 }

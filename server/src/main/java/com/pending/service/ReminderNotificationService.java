@@ -1,8 +1,10 @@
 package com.pending.service;
 
+import com.pending.model.AppPreferences;
 import com.pending.model.PendingItem;
 import com.pending.model.PendingUser;
 import com.pending.model.Reminder;
+import com.pending.repository.AppPreferencesRepository;
 import com.pending.repository.PendingItemRepository;
 import com.pending.repository.PendingUserRepository;
 import com.pending.repository.ReminderRepository;
@@ -21,16 +23,29 @@ public class ReminderNotificationService {
     private final ReminderRepository reminderRepository;
     private final PendingItemRepository pendingItemRepository;
     private final PendingUserRepository pendingUserRepository;
+    private final AppPreferencesRepository appPreferencesRepository;
     private final EmailService emailService;
 
     public ReminderNotificationService(ReminderRepository reminderRepository,
                                        PendingItemRepository pendingItemRepository,
                                        PendingUserRepository pendingUserRepository,
+                                       AppPreferencesRepository appPreferencesRepository,
                                        EmailService emailService) {
         this.reminderRepository = reminderRepository;
         this.pendingItemRepository = pendingItemRepository;
         this.pendingUserRepository = pendingUserRepository;
+        this.appPreferencesRepository = appPreferencesRepository;
         this.emailService = emailService;
+    }
+
+    private boolean shouldSendEmailReminder(Long userId) {
+        Optional<AppPreferences> prefsOpt = appPreferencesRepository.findById(userId);
+        if(prefsOpt.isEmpty()) {
+            return true;
+        }
+
+        AppPreferences prefs = prefsOpt.get();
+        return prefs.isNotificationEnabled() && prefs.isEmailNotifications();
     }
 
     @Scheduled(fixedRate = 60000)
@@ -50,7 +65,13 @@ public class ReminderNotificationService {
 
             PendingItem task = taskOpt.get();
             Optional<PendingUser> userOpt = pendingUserRepository.findById(task.getOwnerId());
-            if(userOpt.isEmpty()) {
+
+            if(userOpt.isEmpty() || userOpt.get().isDeleted()) {
+                reminderRepository.deleteById(reminder.getId());
+                continue;
+            }
+
+            if(!shouldSendEmailReminder(task.getOwnerId())) {
                 reminderRepository.deleteById(reminder.getId());
                 continue;
             }
@@ -77,6 +98,13 @@ public class ReminderNotificationService {
                        HttpStatus.NOT_FOUND,
                        "User not found."
                 ));
+
+        if(!shouldSendEmailReminder(ownerId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Email notifications are disabled in user preferences."
+            );
+        }
 
         emailService.sendTaskReminderEmail(user, task, OffsetDateTime.now());
     }

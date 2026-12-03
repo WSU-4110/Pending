@@ -1,6 +1,8 @@
 package com.pending.repository;
 
 import android.content.Context;
+
+import com.pending.model.AppPreferences;
 import com.pending.model.AuthResponse;
 import com.pending.model.EmailVerificationRequest;
 import com.pending.model.LoginRequest;
@@ -376,6 +378,42 @@ public class PendingRepository {
             @Override
             public void onFailure(Call<List<Reminder>> call, Throwable t) {
 
+            }
+        });
+    }
+
+    public void getAppPreferences(NetworkCallback<AppPreferences> callback) {
+        apiService.getAppPreferences().enqueue(new Callback<AppPreferences>() {
+            @Override
+            public void onResponse(Call<AppPreferences> call, Response<AppPreferences> response) {
+                if(response.isSuccessful() && response.body() != null) {
+                    callback.onSuccess(response.body());
+                } else {
+                    callback.onError("Failed to load preferences (HTTP " + response.code() + ")");
+                }
+            }
+
+            @Override
+            public void onFailure(Call<AppPreferences> call, Throwable t) {
+                callback.onError("Network error: " + t.getMessage());
+            }
+        });
+    }
+
+    public void updateAppPreferences(AppPreferences preferences, NetworkCallback<AppPreferences> callback) {
+        apiService.updateAppPreferences(preferences).enqueue(new Callback<AppPreferences>() {
+            @Override
+            public void onResponse(Call<AppPreferences> call, Response<AppPreferences> response) {
+                if(response.isSuccessful() && response.body() != null) {
+                    callback.onSuccess(response.body());
+                } else {
+                    callback.onError("Failed to sync preferences (HTTP " + response.code() + ")");
+                }
+            }
+
+            @Override
+            public void onFailure(Call<AppPreferences> call, Throwable t) {
+                callback.onError("Network error: " + t.getMessage());
             }
         });
     }
