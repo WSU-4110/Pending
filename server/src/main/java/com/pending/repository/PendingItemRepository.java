@@ -2,6 +2,10 @@ package com.pending.repository;
 
 import com.pending.model.PendingItem;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,4 +24,10 @@ public interface PendingItemRepository extends JpaRepository<PendingItem, Long> 
 
     Optional<PendingItem> findByIdAndOwnerIdAndDeletedAtIsNotNull(Long id, Long ownerId);
 
+    List<PendingItem> findByOwnerIdAndDeletedAtIsNull(Long userId);
+
+    @Modifying
+    @Transactional
+    @Query("UPDATE PendingItem t SET t.googleCalendarEventId = :eventId WHERE t.id = :taskId")
+    void updateGoogleCalendarEventId(@Param("taskId") Long taskId, @Param("eventId") String eventId);
 }
