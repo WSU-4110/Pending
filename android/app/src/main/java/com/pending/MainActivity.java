@@ -483,11 +483,8 @@ public class MainActivity extends AppCompatActivity {
         MaterialSwitch notifications = findViewById(R.id.settingsNotificationsSwitch);
         notifications.setEnabled(notificationPreferences != null);
         if (notificationPreferences != null) {
-            final boolean[] isBindingNotifications = {false};
-
             notifications.setChecked(notificationPreferences.isNotificationsEnabled());
             notifications.setOnCheckedChangeListener((button, checked) -> {
-                if(isBindingNotifications[0]) return;
                 notificationPreferences.setNotificationsEnabled(checked);
                 notificationPreferences.pushToServer(new NetworkCallback<AppPreferences>() {
                     @Override
@@ -505,20 +502,6 @@ public class MainActivity extends AppCompatActivity {
                             ).show();
                         }
                     }
-                });
-
-                notificationPreferences.syncFromServer(new NetworkCallback<AppPreferences>() {
-                    @Override
-                    public void onSuccess(AppPreferences result) {
-                        if (!isFinishing() && !isDestroyed() && findViewById(R.id.settingsRoot) != null) {
-                            isBindingNotifications[0] = true;
-                            notifications.setChecked(notificationPreferences.isNotificationsEnabled());
-                            isBindingNotifications[0] = false;
-                        }
-                    }
-
-                    @Override
-                    public void onError(String errorMessage) { }
                 });
             });
         }
