@@ -50,6 +50,9 @@ public class PendingItem {
     @Column(name = "deleted_at")
     private OffsetDateTime deletedAt;
 
+    @Column(name = "google_calendar_event_id")
+    private String googleCalendarEventId;
+
     public PendingItem() {
     }
 
@@ -196,5 +199,13 @@ public class PendingItem {
 
     public void setDeletedAt(OffsetDateTime deletedAt) {
         this.deletedAt = deletedAt;
+    }
+
+    public String getGoogleCalendarEventId() {
+        return googleCalendarEventId;
+    }
+
+    public void setGoogleCalendarEventId(String googleCalendarEventId) {
+        this.googleCalendarEventId = googleCalendarEventId;
     }
 }

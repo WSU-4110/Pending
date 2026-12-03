@@ -5,6 +5,10 @@ import android.content.Context;
 import com.pending.model.AppPreferences;
 import com.pending.model.AuthResponse;
 import com.pending.model.EmailVerificationRequest;
+import com.pending.model.GoogleCalendarAuthURLResponse;
+import com.pending.model.GoogleCalendarStatus;
+import com.pending.model.GoogleCalendarSyncResponse;
+import com.pending.model.GoogleCalendarToggleRequest;
 import com.pending.model.LoginRequest;
 import com.pending.model.PendingItem;
 import com.pending.model.RegisterRequest;
@@ -413,6 +417,97 @@ public class PendingRepository {
 
             @Override
             public void onFailure(Call<AppPreferences> call, Throwable t) {
+                callback.onError("Network error: " + t.getMessage());
+            }
+        });
+    }
+
+    public void getGoogleCalendarAuthUrl(NetworkCallback<String> callback) {
+        apiService.getGoogleCalendarAuthURL().enqueue(new Callback<GoogleCalendarAuthURLResponse>() {
+            @Override
+            public void onResponse(Call<GoogleCalendarAuthURLResponse> call, Response<GoogleCalendarAuthURLResponse> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().getAuthURL() != null) {
+                    callback.onSuccess(response.body().getAuthURL());
+                } else {
+                    callback.onError("Failed to start Google sign-in (HTTP " + response.code() + ")");
+                }
+            }
+
+            @Override
+            public void onFailure(Call<GoogleCalendarAuthURLResponse> call, Throwable t) {
+                callback.onError("Network error: " + t.getMessage());
+            }
+        });
+    }
+
+    public void getGoogleCalendarStatus(NetworkCallback<GoogleCalendarStatus> callback) {
+        apiService.getGoogleCalendarStatus().enqueue(new Callback<GoogleCalendarStatus>() {
+            @Override
+            public void onResponse(Call<GoogleCalendarStatus> call, Response<GoogleCalendarStatus> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    callback.onSuccess(response.body());
+                } else {
+                    callback.onError("Failed to check Google Calendar status (HTTP " + response.code() + ")");
+                }
+            }
+
+            @Override
+            public void onFailure(Call<GoogleCalendarStatus> call, Throwable t) {
+                callback.onError("Network error: " + t.getMessage());
+            }
+        });
+    }
+
+    public void toggleGoogleCalendarSync(boolean enabled, NetworkCallback<GoogleCalendarStatus> callback) {
+        apiService.toggleGoogleCalendarSync(new GoogleCalendarToggleRequest(enabled))
+                .enqueue(new Callback<GoogleCalendarStatus>() {
+                    @Override
+                    public void onResponse(Call<GoogleCalendarStatus> call, Response<GoogleCalendarStatus> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            callback.onSuccess(response.body());
+                        } else {
+                            callback.onError("Failed to update sync setting (HTTP " + response.code() + ")");
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<GoogleCalendarStatus> call, Throwable t) {
+                        callback.onError("Network error: " + t.getMessage());
+                    }
+                });
+    }
+
+    public void syncAllGoogleCalendarTasks(NetworkCallback<Integer> callback) {
+        apiService.syncAllGoogleCalendarTasks().enqueue(new Callback<GoogleCalendarSyncResponse>() {
+            @Override
+            public void onResponse(Call<GoogleCalendarSyncResponse> call, Response<GoogleCalendarSyncResponse> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    callback.onSuccess(response.body().getSyncedTasks());
+                } else {
+                    callback.onError("Failed to sync tasks (HTTP " + response.code() + ")");
+                }
+            }
+
+            @Override
+            public void onFailure(Call<GoogleCalendarSyncResponse> call, Throwable t) {
+                callback.onError("Network error: " + t.getMessage());
+            }
+        });
+    }
+
+    public void disconnectGoogleCalendar(NetworkCallback<Void> callback) {
+        apiService.disconnectGoogleCalendar().enqueue(new Callback<ResponseBody>() {
+            @Override
+            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+                if (response.isSuccessful()) {
+                    callback.onSuccess(null);
+                } else {
+                    callback.onError("Failed to disconnect Google account (HTTP " + response.code() + ")");
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ResponseBody> call, Throwable t) {
                 callback.onError("Network error: " + t.getMessage());
             }
         });
