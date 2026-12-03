@@ -3,6 +3,10 @@ package com.pending.network;
 import com.pending.model.AppPreferences;
 import com.pending.model.AuthResponse;
 import com.pending.model.EmailVerificationRequest;
+import com.pending.model.GoogleCalendarAuthURLResponse;
+import com.pending.model.GoogleCalendarStatus;
+import com.pending.model.GoogleCalendarSyncResponse;
+import com.pending.model.GoogleCalendarToggleRequest;
 import com.pending.model.LoginRequest;
 import com.pending.model.PendingItem;
 import com.pending.model.RegisterRequest;
@@ -72,4 +76,19 @@ public interface ApiService {
 
     @PUT("api/preferences/app")
     Call<AppPreferences> updateAppPreferences(@Body AppPreferences preferences);
+
+    @GET("api/calendar/auth-url")
+    Call<GoogleCalendarAuthURLResponse> getGoogleCalendarAuthURL();
+
+    @GET("api/calendar/status")
+    Call<GoogleCalendarStatus> getGoogleCalendarStatus();
+
+    @PUT("api/calendar/toggle")
+    Call<GoogleCalendarStatus> toggleGoogleCalendarSync(@Body GoogleCalendarToggleRequest request);
+
+    @POST("api/calendar/sync-all")
+    Call<GoogleCalendarSyncResponse> syncAllGoogleCalendarTasks();
+
+    @DELETE("api/calendar/disconnect")
+    Call<ResponseBody> disconnectGoogleCalendar();
 }

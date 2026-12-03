@@ -6,10 +6,12 @@ import com.pending.dto.GoogleCalendarToggleRequest;
 import com.pending.service.GoogleCalendarService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.HtmlUtils;
 
 import java.util.Map;
 
@@ -32,12 +34,44 @@ public class GoogleCalendarController {
         return ResponseEntity.ok(Map.of("authUrl", url));
     }
 
-    @GetMapping("/callback")
-    public ResponseEntity<GoogleCalendarStatusResponse> handleCallback(
-            @RequestParam("code") String code,
-            @RequestParam("state") String state) {
+    @GetMapping(value = "/callback", produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> handleCallback(
+            @RequestParam(value = "code", required = false) String code,
+            @RequestParam(value = "state", required = false) String state,
+            @RequestParam(value = "error", required = false) String error) {
+
+        if (error != null || code == null || state == null) {
+            String deepLink = "pending://calendar-callback?status=cancelled";
+            String html = """
+                <!DOCTYPE html>
+                <html><head><meta charset="utf-8"><title>Google Calendar</title></head>
+                <body style="font-family:sans-serif;text-align:center;padding:40px;">
+                  <h2>Connection Cancelled</h2>
+                  <p>Returning to Pending...</p>
+                  <p><a href="%s">Return to Pending</a></p>
+                  <script>window.location.href = "%s";</script>
+                </body></html>
+                """.formatted(deepLink, deepLink);
+            return ResponseEntity.ok(html);
+        }
+
         GoogleCalendarStatusResponse status = googleCalendarService.handleOAuthCallback(code, state);
-        return ResponseEntity.ok(status);
+        String safeEmail = HtmlUtils.htmlEscape(status.googleEmail() != null ? status.googleEmail() : "");
+        String deepLink = "pending://calendar-callback?status=success";
+
+        String html = """
+            <!DOCTYPE html>
+            <html><head><meta charset="utf-8"><title>Google Calendar Connected</title></head>
+            <body style="font-family:sans-serif;text-align:center;padding:40px;">
+              <h2>Google Calendar Connected</h2>
+              <p>Linked account: <strong>%s</strong></p>
+              <p>Returning to Pending...</p>
+              <p><a href="%s">Return to Pending</a></p>
+              <script>window.location.href = "%s";</script>
+            </body></html>
+            """.formatted(safeEmail, deepLink, deepLink);
+
+        return ResponseEntity.ok(html);
     }
 
     @PostMapping("/connect")
