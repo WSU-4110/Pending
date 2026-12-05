@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pending Admin — Users</title>
+    <link rel="stylesheet" href="/admin/styles.css" />
+</head>
+<body data-page="users">
+<header class="topbar">
+    <div class="brand">Pending <span>Admin Panel</span></div>
+    <nav class="nav">
+        <a href="/admin">Dashboard</a>
+        <a href="/admin/users" class="active">Users</a>
+        <button id="logoutBtn" type="button">Log Out</button>
+    </nav>
+</header>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>User Lookup &amp; Management</h1>
+            <p class="subtitle">
+                Search non-sensitive account metrics by email and manage soft-deletion status
+            </p>
+        </div>
+    </div>
+
+    <form id="userSearchForm" class="search-form">
+        <input
+                id="emailInput"
+                class="input"
+                type="email"
+                placeholder="Enter user email (e.g., user@wayne.edu)"
+                required
+        />
+        <button class="btn btn-primary" type="submit">Search User</button>
+    </form>
+
+    <div id="statusMessage" class="alert hidden"></div>
+
+    <section id="userCard" class="card hidden">
+        <div
+                style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        flex-wrap: wrap;
+                        gap: 10px;
+                    "
+        >
+            <div>
+                <h2 id="userEmail" style="color: var(--primary-dark)">—</h2>
+                <p id="userName" class="subtitle"></p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                <span id="verifiedBadge" class="badge"></span>
+                <span id="accountStatusBadge" class="badge"></span>
+            </div>
+        </div>
+
+        <div class="detail-grid">
+            <div class="detail-item">
+                <div class="label">Account Creation Date</div>
+                <div id="userCreatedAt" class="val">—</div>
+            </div>
+            <div class="detail-item">
+                <div class="label">Last Usage (Last Task Update)</div>
+                <div id="userLastUsage" class="val">—</div>
+            </div>
+            <div class="detail-item">
+                <div class="label">Total Tasks</div>
+                <div id="userTotalTasks" class="val">—</div>
+            </div>
+            <div class="detail-item">
+                <div class="label">Completed Tasks</div>
+                <div id="userCompletedTasks" class="val">—</div>
+            </div>
+            <div class="detail-item">
+                <div class="label">Pending Tasks</div>
+                <div id="userPendingTasks" class="val">—</div>
+            </div>
+            <div class="detail-item">
+                <div class="label">Completed / Pending Ratio</div>
+                <div id="userRatio" class="val">—</div>
+            </div>
+            <div class="detail-item">
+                <div class="label">Google Calendar Connected</div>
+                <div id="userGoogleStatus" class="val">—</div>
+            </div>
+            <div class="detail-item">
+                <div class="label">Connected Google Email</div>
+                <div id="userGoogleEmail" class="val">—</div>
+            </div>
+        </div>
+
+        <div class="actions-bar">
+            <div id="deletedInfo" class="subtitle"></div>
+            <div>
+                <button id="softDeleteBtn" class="btn btn-danger hidden" type="button">
+                    Soft-Delete Account
+                </button>
+                <button id="reactivateBtn" class="btn btn-primary hidden" type="button">
+                    Reactivate Account
+                </button>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div id="loginModal" class="modal-backdrop hidden">
+    <form id="loginForm" class="modal">
+        <h2>Admin Sign In</h2>
+        <p>Enter your admin credentials to access the Pending panel.</p>
+        <div id="loginError" class="alert alert-error hidden"></div>
+        <div class="field">
+            <label for="adminUsername">Username</label>
+            <input id="adminUsername" class="input" type="text" required autocomplete="username" />
+        </div>
+        <div class="field">
+            <label for="adminPassword">Password</label>
+            <input id="adminPassword" class="input" type="password" required autocomplete="current-password" />
+        </div>
+        <button class="btn btn-primary" style="width: 100%" type="submit">Sign In</button>
+    </form>
+</div>
+
+<script src="/admin/admin.js"></script>
+</body>
+</html>
