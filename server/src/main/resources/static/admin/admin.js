@@ -1,6 +1,7 @@
 const TOKEN_KEY = "pending_admin_token";
 let uptimeTimer = null;
 let currentUser = null;
+let userRequestPending = false;
 
 function getToken() {
     return sessionStorage.getItem(TOKEN_KEY);
@@ -10,8 +11,10 @@ function setToken(token) {
     sessionStorage.setItem(TOKEN_KEY, token);
 }
 
-function clearToken() {
+function endSession() {
     sessionStorage.removeItem(TOKEN_KEY);
+    document.querySelector("main").classList.add("hidden");
+    window.location.reload();
 }
 
 function showLoginModal(show) {
@@ -57,8 +60,7 @@ async function adminFetch(url, options = {}) {
 
     const res = await fetch(url, { ...options, headers });
     if (res.status === 401 || res.status === 403) {
-        clearToken();
-        showLoginModal(true);
+        endSession();
         throw new Error("Admin session expired. Please sign in again.");
     }
 
@@ -203,44 +205,42 @@ function renderUser(user) {
 async function handleUserSearch(e) {
     e.preventDefault();
     const email = document.getElementById("emailInput").value.trim();
-    if (!email) return;
+    if (!email || userRequestPending) return;
 
     showStatus("");
+    currentUser = null;
     document.getElementById("userCard").classList.add("hidden");
+    userRequestPending = true;
 
     try {
         const user = await adminFetch(`/api/admin/users/search?email=${encodeURIComponent(email)}`);
         renderUser(user);
     } catch (err) {
         showStatus(err.message, "error");
+    } finally {
+        userRequestPending = false;
     }
 }
 
-async function handleSoftDelete() {
-    if (!currentUser) return;
-    if (!confirm(`Soft-delete account ${currentUser.email}? They will be logged out immediately and permanently purged after 10 days unless reactivated.`)) {
-        return;
-    }
-    try {
-        const updated = await adminFetch(`/api/admin/users/${currentUser.id}`, { method: "DELETE" });
-        renderUser(updated);
-        showStatus(`Account ${updated.email} marked as deleted.`, "success");
-    } catch (err) {
-        showStatus(err.message, "error");
-    }
-}
+async function handleAccountStatusChange() {
+    if (!currentUser || userRequestPending) return;
+    const { id, email, deleted } = currentUser;
+    const message = deleted
+        ? `Reactivate account ${email}?`
+        : `Soft-delete account ${email}? This blocks app access and makes the account eligible for permanent deletion after 10 days.`;
+    if (!confirm(message)) return;
 
-async function handleReactivate() {
-    if (!currentUser) return;
-    if (!confirm(`Reactivate account ${currentUser.email} by clearing deleted_at?`)) {
-        return;
-    }
+    userRequestPending = true;
     try {
-        const updated = await adminFetch(`/api/admin/users/${currentUser.id}/reactivate`, { method: "POST" });
+        const url = `/api/admin/users/${id}${deleted ? "/reactivate" : ""}`;
+        const updated = await adminFetch(url, { method: deleted ? "POST" : "DELETE" });
         renderUser(updated);
-        showStatus(`Account ${updated.email} has been reactivated.`, "success");
+        const status = updated.deleted ? "marked as deleted" : "reactivated";
+        showStatus(`Account ${updated.email} ${status}.`);
     } catch (err) {
         showStatus(err.message, "error");
+    } finally {
+        userRequestPending = false;
     }
 }
 
@@ -254,10 +254,7 @@ function escapeHtml(str) {
 document.addEventListener("DOMContentLoaded", () => {
     const page = document.body.dataset.page;
 
-    document.getElementById("logoutBtn")?.addEventListener("click", () => {
-        clearToken();
-        showLoginModal(true);
-    });
+    document.getElementById("logoutBtn")?.addEventListener("click", endSession);
 
     document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -274,11 +271,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 body: JSON.stringify({ username, password }),
             });
 
+            if (res.status === 503) {
+                throw new Error("Admin sign-in is disabled. Configure admin credentials on the server.");
+            }
             if (!res.ok) {
                 throw new Error("Invalid admin username or password.");
             }
 
             const data = await res.json();
+            document.getElementById("adminPassword").value = "";
             setToken(data.token);
             showLoginModal(false);
             if (page === "dashboard") loadDashboard();
@@ -292,8 +293,8 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("refreshBtn")?.addEventListener("click", loadDashboard);
     } else if (page === "users") {
         document.getElementById("userSearchForm")?.addEventListener("submit", handleUserSearch);
-        document.getElementById("softDeleteBtn")?.addEventListener("click", handleSoftDelete);
-        document.getElementById("reactivateBtn")?.addEventListener("click", handleReactivate);
+        document.getElementById("softDeleteBtn")?.addEventListener("click", handleAccountStatusChange);
+        document.getElementById("reactivateBtn")?.addEventListener("click", handleAccountStatusChange);
     }
 
     if (!getToken()) {

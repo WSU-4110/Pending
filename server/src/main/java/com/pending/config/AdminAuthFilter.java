@@ -36,14 +36,13 @@ public class AdminAuthFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
         String adminToken = request.getHeader("X-Admin-Token");
 
-        if (adminToken != null && adminTokenService.isValidAdminToken(adminToken)) {
-            String username = adminTokenService.extractUsername(adminToken);
-            UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                    username,
-                    null,
-                    List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
-            auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-            SecurityContextHolder.getContext().setAuthentication(auth);
+        if (adminToken != null) {
+            adminTokenService.authenticatedUsername(adminToken).ifPresent(username -> {
+                var auth = new UsernamePasswordAuthenticationToken(
+                        username, null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+                auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                SecurityContextHolder.getContext().setAuthentication(auth);
+            });
         }
 
         filterChain.doFilter(request, response);

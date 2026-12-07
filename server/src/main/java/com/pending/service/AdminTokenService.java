@@ -1,57 +1,48 @@
 package com.pending.service;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
-import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Date;
+import java.util.Optional;
 
 @Service
 public class AdminTokenService {
 
-    @Value("${jwt.secret:SuperSecretDefaultKeyForLocalTestingMustBeLong!}")
-    private String jwtSecret;
-
-    private static final long ADMIN_TOKEN_EXPIRATION = 1000L * 60 * 60 * 8;
-
-    private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
-    }
+    private static final Duration ADMIN_TOKEN_LIFETIME = Duration.ofHours(8);
+    private final SecretKey signingKey = Jwts.SIG.HS256.key().build();
 
     public String generateAdminToken(String username) {
+        Instant issuedAt = Instant.now();
         return Jwts.builder()
                 .subject(username)
                 .claim("role", "ADMIN")
-                .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + ADMIN_TOKEN_EXPIRATION))
-                .signWith(getSigningKey())
+                .issuedAt(Date.from(issuedAt))
+                .expiration(Date.from(issuedAt.plus(ADMIN_TOKEN_LIFETIME)))
+                .signWith(signingKey)
                 .compact();
     }
 
-    public boolean isValidAdminToken(String token) {
+    public Optional<String> authenticatedUsername(String token) {
         try {
             Claims claims = Jwts.parser()
-                    .verifyWith(getSigningKey())
+                    .verifyWith(signingKey)
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
-            return claims.get("role", String.class).equals("ADMIN")
-                    && claims.getExpiration().after(new Date());
-        } catch (Exception e) {
-            return false;
+            String subject = claims.getSubject();
+            if ("ADMIN".equals(claims.get("role", String.class))
+                    && claims.getExpiration() != null && subject != null && !subject.isBlank()) {
+                return Optional.of(subject);
+            }
+        } catch (JwtException | IllegalArgumentException ignored) {
+            // Invalid or expired tokens leave the request unauthenticated.
         }
-    }
-
-    public String extractUsername(String token) {
-        return Jwts.parser()
-                .verifyWith(getSigningKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload()
-                .getSubject();
+        return Optional.empty();
     }
 }

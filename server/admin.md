@@ -15,26 +15,13 @@ Dedicated web-based administration panel served directly by the Spring Boot back
 
 ## 2. Environment Variables & Configuration
 
-Admin credentials are configured in `server/src/main/resources/application.properties` using environment variables:
-
-```properties
-# Admin Panel Credentials
-admin.username=${ADMIN_USERNAME:admin}
-admin.password=${ADMIN_PASSWORD:ChangeThisAdminPassword!123}
-```
-
-Export strong credentials in your local `server/run-server.sh` (or IDE run configuration) before starting the server:
-
-```bash
-export ADMIN_USERNAME="admin"
-export ADMIN_PASSWORD="YourStrongAdminPassword!2026"
-```
+Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in the server environment or IDE run configuration. If either value is missing or blank, the application starts with admin sign-in disabled.
 
 ---
 
 ## 3. Security Model
 
-* **`AdminTokenService`:** Reuses the server's `jwt.secret` and `jjwt` library to sign and validate 8-hour admin tokens containing the `"role": "ADMIN"` claim.
+* **`AdminTokenService`:** Signs 8-hour admin tokens with a separate key generated at server startup. Each server instance validates its own admin sessions. Admins sign in again after a restart.
 * **`AdminService.login(...)`:** Verifies `username` and `password` using constant-time byte comparison (`MessageDigest.isEqual`) before issuing an admin token.
 * **`AdminAuthFilter`:** Runs only on `/api/admin/**` (excluding `/api/admin/login`), reads `X-Admin-Token`, validates the `"role": "ADMIN"` claim, and grants `ROLE_ADMIN` in Spring Security's `SecurityContextHolder`.
 * **`SecurityConfig` Rules:**
@@ -62,7 +49,7 @@ Allows admins to search for any user by email (case-insensitive, including soft-
 * Total active task count, completed task count, and pending task count
 * Completed / pending task ratio and percentages
 * Google Calendar connection status (`connected`, `syncEnabled`) and linked Google email (`google_email`)
-* **Soft-Delete Account:** Sets `pending_users.deleted_at = now()`, immediately revoking the user's Android JWTs via `JWTAuthFilter` and queuing permanent deletion after the 10-day `pg_cron` retention window.
+* **Soft-Delete Account:** Sets `pending_users.deleted_at = now()`, blocking the user's Android API access via `JWTAuthFilter` and making the account eligible for permanent deletion after the 10-day `pg_cron` retention window.
 * **Reactivate Account:** Clears `pending_users.deleted_at = NULL`, immediately restoring login access before the 10-day purge occurs.
 
 ---

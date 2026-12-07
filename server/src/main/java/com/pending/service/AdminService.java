@@ -28,28 +28,31 @@ import java.util.Optional;
 @Service
 public class AdminService {
 
-    @Value("${admin.username}")
-    private String adminUsername;
-
-    @Value("${admin.password}")
-    private String adminPassword;
-
     private final PendingUserRepository userRepository;
     private final PendingItemRepository itemRepository;
     private final GoogleCalendarIntegrationRepository calendarRepository;
     private final AdminTokenService adminTokenService;
+    private final String adminUsername;
+    private final String adminPassword;
 
     public AdminService(PendingUserRepository userRepository,
                         PendingItemRepository itemRepository,
                         GoogleCalendarIntegrationRepository calendarRepository,
-                        AdminTokenService adminTokenService) {
+                        AdminTokenService adminTokenService,
+                        @Value("${admin.username:}") String adminUsername,
+                        @Value("${admin.password:}") String adminPassword) {
         this.userRepository = userRepository;
         this.itemRepository = itemRepository;
         this.calendarRepository = calendarRepository;
         this.adminTokenService = adminTokenService;
+        this.adminUsername = adminUsername.strip();
+        this.adminPassword = adminPassword;
     }
 
     public AdminLoginResponse login(AdminLoginRequest request) {
+        if (adminUsername.isEmpty() || adminPassword.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Admin sign-in is disabled.");
+        }
         boolean userMatch = constantTimeEquals(adminUsername, request.username().trim());
         boolean passMatch = constantTimeEquals(adminPassword, request.password());
 
