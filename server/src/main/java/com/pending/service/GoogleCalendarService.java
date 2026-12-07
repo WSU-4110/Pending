@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -166,12 +167,34 @@ public class GoogleCalendarService {
 
     public void disconnectGoogleAccount(Long userId) {
         integrationRepository.findById(userId).ifPresent(integration -> {
-            List<PendingItem> userTasks = pendingItemRepository.findByOwnerIdAndDeletedAtIsNull(userId);
-            for(PendingItem task : userTasks) {
-                if(task.getGoogleCalendarEventId() != null) {
-                    pendingItemRepository.updateGoogleCalendarEventId(task.getId(), null);
+            List<PendingItem> tasks =
+                    pendingItemRepository.findByOwnerIdAndDeletedAtIsNull(userId);
+
+            String accessToken = null;
+
+            for (PendingItem task : tasks) {
+                String eventId = task.getGoogleCalendarEventId();
+                if (eventId == null) {
+                    continue;
                 }
+
+                if (!eventId.isBlank()) {
+                    if (accessToken == null) {
+                        accessToken = getValidAccessToken(integration);
+                    }
+
+                    deleteCalendarEventForDisconnect(
+                            accessToken, integration.getCalendarId(), eventId
+                    );
+                }
+
+                // Clear the ID only after the Google deletion succeeds.
+                pendingItemRepository.updateGoogleCalendarEventId(
+                        task.getId(), null
+                );
             }
+
+            // Do not unlink if any Google deletion failed.
             integrationRepository.deleteById(userId);
         });
     }
@@ -481,23 +504,44 @@ public class GoogleCalendarService {
         }
     }
 
+    private void deleteCalendarEventForDisconnect(
+            String accessToken, String calendarId, String eventId) {
+        try {
+            int status = sendCalendarEventDeletion(accessToken, calendarId, eventId).statusCode();
+            if ((status < 200 || status >= 300)
+                    && status != 404 && status != 410) {
+                throw new IllegalStateException(
+                        "Google Calendar deletion failed (HTTP " + status + ")"
+                );
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Calendar deletion interrupted", e);
+        } catch (IOException e) {
+            throw new IllegalStateException("Calendar deletion failed", e);
+        }
+    }
+
     private void deleteCalendarEvent(String accessToken, String calendarId, String eventId) {
         try {
-            String url = GOOGLE_CALENDAR_BASE_URL + encode(calendarId) + "/events/" + encode(eventId);
-
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
-                    .header("Authorization", "Bearer " + accessToken)
-                    .DELETE()
-                    .build();
-
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = sendCalendarEventDeletion(accessToken, calendarId, eventId);
             if(response.statusCode() >= 300 && response.statusCode() != 404 && response.statusCode() != 410) {
                 System.err.println("[GoogleCalendar] Delete event failed (" + response.statusCode() + "): " + response.body());
             }
         } catch (Exception e) {
             System.err.println("[GoogleCalendar] Error deleting event " + eventId + ": " + e.getMessage());
         }
+    }
+
+    private HttpResponse<String> sendCalendarEventDeletion(
+            String accessToken, String calendarId, String eventId) throws IOException, InterruptedException {
+        String url = GOOGLE_CALENDAR_BASE_URL + encode(calendarId) + "/events/" + encode(eventId);
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .header("Authorization", "Bearer " + accessToken)
+                .DELETE()
+                .build();
+        return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     private String encode(String value) {

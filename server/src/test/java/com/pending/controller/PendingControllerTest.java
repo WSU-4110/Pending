@@ -4,6 +4,7 @@ import com.pending.model.PendingItem;
 import com.pending.model.TaskCategory;
 import com.pending.repository.PendingItemRepository;
 import com.pending.repository.ReminderRepository;
+import com.pending.service.GoogleCalendarService;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -13,7 +14,10 @@ import static org.mockito.Mockito.*;
 class PendingControllerTest {
     private final PendingItemRepository items = mock(PendingItemRepository.class);
     private final ReminderRepository reminders = mock(ReminderRepository.class);
-    private final PendingController controller = new PendingController(items, reminders);
+    private final GoogleCalendarService calendarService =
+            mock(GoogleCalendarService.class);
+    private final PendingController controller =
+            new PendingController(items, reminders, calendarService);
 
     @Test void legacyAndExplicitCategoriesSurviveUpdates() {
         PendingItem task = new PendingItem();
