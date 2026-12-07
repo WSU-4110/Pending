@@ -1,10 +1,12 @@
 package com.pending.network;
 
+import com.pending.model.AppPreferences;
 import com.pending.model.AuthResponse;
 import com.pending.model.EmailVerificationRequest;
 import com.pending.model.LoginRequest;
 import com.pending.model.PendingItem;
 import com.pending.model.RegisterRequest;
+import com.pending.model.Reminder;
 import com.pending.model.ResendVerificationRequest;
 
 import java.util.List;
@@ -35,6 +37,9 @@ public interface ApiService {
     @GET("api/auth/verify")
     Call<ResponseBody> verifyToken();
 
+    @DELETE("api/auth/account")
+    Call<ResponseBody> deleteAccount();
+
     @GET("api/items")
     Call<List<PendingItem>> getAllItems();
 
@@ -49,4 +54,22 @@ public interface ApiService {
 
     @DELETE("api/items/{id}")
     Call<ResponseBody> deleteItem(@Path("id") Long id);
+
+    @GET("api/reminders/task/{taskId}")
+    Call<List<Reminder>> getRemindersByTask(@Path("taskId") Long taskId);
+
+    @POST("api/reminders")
+    Call<Reminder> createReminder(@Body Reminder reminder);
+
+    @DELETE("api/reminders/{id}")
+    Call<ResponseBody> deleteReminder(@Path("id") Long id);
+
+    @GET("api/reminders")
+    Call<List<Reminder>> getAllReminders();
+
+    @GET("api/preferences/app")
+    Call<AppPreferences> getAppPreferences();
+
+    @PUT("api/preferences/app")
+    Call<AppPreferences> updateAppPreferences(@Body AppPreferences preferences);
 }

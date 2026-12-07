@@ -6,16 +6,17 @@ The Pending application uses a PostgreSQL relational database to store user acco
 
 The database will support:
 - Storing registered user information
-- Storing pendign task information
-- Recording task and user update timestampts
+- Storing pending task information
+- Recording task and user update timestamps
 - Keeping completed tasks available as history
 - Retrieving pending tasks
 - Supporting backend requests to retrieve and update user/task data
-- Permanently deleting a user's account and associated information
+- Soft-deleting tasks and user accounts with a 10-day retention period before automated permanent deletion
 - Keeping saved data persistent after the application closes
 - Restricting each user's tasks and preferences to that user
+- Syncing application and notification preferences (theme, sound, vibration, and email notification toggles) across sessions
 
-The schema uses foreign keys, `NOT NULL` constraints, `CHECK` constraints, indexes, and triggers to enforce data integrity and improve query performance.
+The schema uses foreign keys, `NOT NULL` constraints, `CHECK` constraints, indexes, triggers, and scheduled pg_cron jobs to enforce data integrity, automate cleanup, and improve query performance.
 
 ---
 
@@ -36,7 +37,8 @@ create table pending_users (
   updated_at timestamptz not null default current_timestamp,
   verified boolean not null default false,
   verification_code varchar(6),
-  verification_expiration timestamptz  
+  verification_expiration timestamptz,
+  deleted_at timestamptz  
 );
 ```
 #### Columns
@@ -52,10 +54,13 @@ create table pending_users (
 | `verified` | Account verification status |
 | `verification_code` | Account verification code |
 | `verification_expiration` | Expiration time for account verification |
+| `deleted_at `| Timestamp used for soft deletion. `NULL` means the account is active; non-null accounts are permanently deleted after 10 days. |
 
 The `email unique` constraint prevents duplicate account registrations using the same email address.
 
 The `password_hash` field is intended to contain a securely generated password hash. The database should never be used to store plain-text passwords.
+
+When a user deletes their account, `deleted_at` is set to `current_timestamp` instead of immediately deleting the account.
 
 ---
 
@@ -68,7 +73,7 @@ create table tasks (
   id bigint generated always as identity primary key,
   owner_id bigint not null references pending_users(id) on delete cascade,
   title varchar(255) not null,
-  person_or_org varchar(255),
+  waiting_on varchar(255),
   start_date date,
   expected_response_date date,
   status integer not null default 0 check (status in (0, 1, 2, 3)),
@@ -77,7 +82,8 @@ create table tasks (
   created_at timestamptz not null default current_timestamp,
   updated_at timestamptz not null default current_timestamp,
   resolved_at timestamptz,
-  deleted_at timestamptz
+  deleted_at timestamptz,
+  category varchar
 );
 ```
 
@@ -88,7 +94,7 @@ create table tasks (
 | `id` | Unique identifier for the task. |
 | `owner_id` | Identifies the user who owns the task. |
 | `title` | Task title. Required. |
-| `person_or_org` | Person or organization involved in the task. |
+| `waiting_on` | Person or organization involved in the task. |
 | `start_date` | Date the user began tracking the responsibility. |
 | `expected_response_date` | Expected response/follow-up date when applicable. |
 | `status` | Current task state. Restricted to four application-defined values: `0`–`3`. |
@@ -98,6 +104,7 @@ create table tasks (
 | `updated_at` | Timestamp intended to represent the most recent task update. |
 | `resolved_at` | Timestamp for when the task was marked resolved. |
 | `deleted_at` | Timestamp used for soft deletion. A `NULL` value means the task has not been soft-deleted. |
+| `category` | Optional task category label. |
 
 The `owner_id` foreign key establishes the relationship between a task and its user. This is important for **NR6 (User Authorization)** because backend queries can use `owner_id` to ensure a user can only access their own tasks.
 
@@ -105,7 +112,7 @@ The `expected_response_date` supports the Pending workflow described in FR4. The
 
 The `resolved_at` field provides a persistent record of when a task was completed. Combined with the `status` field, it allows resolved tasks to remain stored instead of being immediately discarded, which supports the task-history behavior described in FR15.
 
-The `deleted_at` field provides the foundation for the recovery behavior in FR9. Instead of immediately deleting a task, the application can set `deleted_at` and hide the task from the active task board.
+The `deleted_at` field provides the foundation for the recovery behavior in FR9. Instead of immediately deleting a task, the application can set `deleted_at` and hide the task from the active task board. Deleted tasks are stored for 10 days before being deleted by the scheduled pg_cron job.
 
 ---
 
@@ -130,6 +137,8 @@ create table reminders (
 | `task_id` | Identifies the task the reminder belongs to. |
 | `reminder_time` | Date and time when the reminder should occur. |
 | `created_at` | Timestamp for when the reminder was created. |
+
+Scheuled reminder emails are only sent when both app notifications and email notifications are enabled.
 
 A task can have multiple reminders because `task_id` is a foreign key rather than a primary key. Each reminder is therefore a separate row connected to the same task.
 
@@ -157,7 +166,7 @@ create table user_preferences (
 | `user_id` | Both the primary key and foreign key for the user. |
 | `display_name` | The name displayed for the user within the application. |
 
-Using `user_id` as the primary key creates a **one-to-one relationship** with `users`. A user can therefore have zero or one `user_preferences` row, rather than multiple preference rows.
+Using `user_id` as the primary key creates a **one-to-one relationship** with `pending_users`. A user can therefore have zero or one `user_preferences` row, rather than multiple preference rows.
 
 The account's email and password are kept in `pending_users`, while the display name is separated into this preference table.
 
@@ -167,10 +176,12 @@ The `app_preferences` table stores application behavior and appearance settings.
 
 ```sql
 create table app_preferences(
-  user_id bigint primary key references pending_users(id) on delete cascade,
-  theme varchar(10) not null default 'LIGHT' check (theme in ('LIGHT', 'DARK')),
-  notification_enabled boolean not null default true,
-  notification_style varchar(100)
+    user_id bigint primary key references pending_users(id) on delete cascade,
+    theme varchar(10) not null default 'LIGHT' check (theme in ('LIGHT', 'DARK')),
+    notification_enabled boolean not null default true,
+    sound boolean not null default true,
+    vibration boolean not null default true,
+    email_notifications boolean not null default true
 );
 ```
 
@@ -179,9 +190,13 @@ create table app_preferences(
 | Column | Description |
 |---|---|
 | `user_id` | Both the primary key and foreign key for the user. |
-| `theme` | Application theme. Restricted to `LIGHT` or `DARK`. |
-| `notification_enabled` | Enables or disables notifications. Defaults to `true`. |
-| `notification_style` | Stores the user's selected notification style. |
+| `theme` | Application theme. Restricted strictly to `LIGHT` or `DARK`. Defaults to `LIGHT`. |
+| `notification_enabled` | Master switch that enables or disables notifications (required for both in-app and email reminders). Defaults to `true`. |
+| `sound` | Enables or disables notification sound on the Android app. Defaults to `true`. |
+| `vibration` | Enables or disables notification vibration on the Android app. Defaults to `true`. |
+| `email_notifications` | Enables or disables scheduled reminder emails sent by the backend server (only sends when `notification_enabled` is also `true`). Defaults to `true`. |
+
+Changes made in the Android app sync immediately and backend reminder scheduler reads the database before dispatching emails.
 
 Like `user_preferences`, `user_id` is the primary key, making the relationship between a user and their application preferences one-to-one.
 
@@ -222,10 +237,10 @@ pending_users.id 1 ─────── 0..1 user_preferences.user_id
 
 ### User → App Preferences
 
-A user can have at most one application-preference record:
+Every registered user has one application-preference record, created automatically on registration:
 
 ```text
-pending_users.id 1 ─────── 0..1 app_preferences.user_id
+pending_users.id 1 ─────── 1 app_preferences.user_id
 ```
 
 These relationships prevent orphaned records and make it possible for the backend to retrieve all information associated with a particular user.
@@ -256,6 +271,12 @@ Examples include:
 - Task status
 - Task priority
 - Reminder time
+- User verification
+- Theme
+- Notifications
+- Notification Sound
+- Notification Vibration
+- Email Notifications
 
 This supports **FR12** and **FR13**, which require required information to be present before it is stored.
 
@@ -336,6 +357,8 @@ This is useful for:
 - Reminder times
 - Task resolution times
 - Task deletion times
+- Email verification expiration times
+- User account soft-deletion times
 
 Using a time-zone-aware timestamp reduces problems caused by different time zones and daylight-saving-time changes, which is especially important for scheduled reminders.
 
@@ -367,15 +390,15 @@ User
  └── App Preferences
 ```
 
-If the user account is permanently deleted, dependent records are removed as well.
+Deleting an account immediately sets `pending_users.deleted_at = current_timestamp` (revoking tokens, blocking login, and stopping reminder emails).
 
-This directly supports **NR4 (User Data Deletion)**, which requires the user's account and associated information to be permanently deleted upon request.
+After 10 days, the scheduled database-side `pg_cron` job permanently executes `DELETE FROM pending_users`, at which point `ON DELETE CASCADE` automatically deletes all dependent `tasks`, `reminders`, `user_preferences`, and `app_preferences`.
 
 ---
 
 # 8. Indexes
 
-The schema creates four indexes.
+The schema creates six indexes.
 
 ## Task Owner Index
 
@@ -400,7 +423,7 @@ It can also help when filtering active tasks by status.
 
 ---
 
-# Reminder Task Index
+## Reminder Task Index
 
 ```sql
 create index index_reminders_task_id on reminders(task_id);
@@ -410,18 +433,25 @@ This improves retrieval of reminders for a particular task.
 
 ---
 
-# Reminder Time Index
+## Reminder Time Index
 
 ```sql
 create index index_reminders_time on reminders(reminder_time);
 ```
 
-
 This improves queries that search reminders by their scheduled time.
 
 ---
 
-# 9. Automatic Update Timestamps
+## Soft-Deleted Tasks Partial Index
+
+```sql
+create index index_tasks_deleted_at on tasks(deleted_at) where deleted_at is not null;
+```
+
+---
+
+# 9. Triggers and Database Functions
 
 The database defines a trigger function:
 
@@ -459,7 +489,7 @@ Using a database trigger also ensures the timestamp is updated consistently inst
 
 ---
 
-# 10. Soft Deletion and Task History
+# 10. Soft Deletion, Task History, and Scheduled Jobs
 
 The `tasks` table includes:
 
@@ -512,6 +542,41 @@ select cron.schedule(
     where verified = false
         and verification_expiraton is not null
         and verification_expiraton < current_timestamp;
+  $$
+);
+```
+
+```sql
+select cron.schedule(
+  'purge-soft-deleted-users',
+  '0 3 * * *', -- Runs daily at 3:00 AM UTC
+  $$
+  delete from pending_users
+  where deleted_at is not null
+    and deleted_at <= current_timestamp - interval '10 days';
+  $$
+);
+```
+
+The `app_preferences` table includes:
+
+```sql
+create trigger trigger_users_default_app_preferences
+after insert on pending_users
+for each row
+execute function create_default_app_preferences();
+```
+
+The `pending_users` table includes:
+
+```sql
+select cron.schedule(
+  'purge-soft-deleted-tasks',
+  '0 3 * * *', -- Runs daily at 3:00 AM UTC
+  $$
+  delete from tasks
+  where deleted_at is not null
+    and deleted_at <= current_timestamp - interval '10 days';
   $$
 );
 ```

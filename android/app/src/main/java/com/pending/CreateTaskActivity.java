@@ -16,19 +16,27 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.pending.model.PendingItem;
+import com.pending.model.Reminder;
+import com.pending.model.TaskCategory;
 import com.pending.repository.NetworkCallback;
 import com.pending.repository.PendingRepository;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
 public class CreateTaskActivity extends AppCompatActivity {
 
     private PendingRepository repository;
     private Long existingTaskId = null;
     private PendingItem existingTask;
+
+    private Calendar selectedReminderCalendar = null;
+    private Long existingReminderId = null;
+    private boolean reminderModiifed = false;
 
     public static Intent newIntent(android.content.Context context, PendingItem task) {
         Intent intent = new Intent(context, CreateTaskActivity.class);
@@ -57,7 +65,7 @@ public class CreateTaskActivity extends AppCompatActivity {
         TextView reminderInput = findViewById(R.id.taskReminderInput);
 
         Spinner categorySpinner = findViewById(R.id.spinnerCategory);
-        com.pending.model.TaskCategory[] categories = com.pending.model.TaskCategory.values();
+        TaskCategory[] categories = TaskCategory.values();
         categorySpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, categories));
         categorySpinner.setSelection(com.pending.model.TaskCategory.Other.ordinal());
 
@@ -104,6 +112,24 @@ public class CreateTaskActivity extends AppCompatActivity {
                 }
             }
 
+            if(reminderInput != null && existingTaskId != null && existingTaskId > 0) {
+                repository.getRemindersByTask(existingTaskId, new NetworkCallback<List<Reminder>>() {
+                    @Override
+                    public void onSuccess(List<Reminder> result) {
+                        if(!reminderModiifed && result != null && !result.isEmpty()){
+                            Reminder savedReminder = result.get(0);
+                            existingReminderId = savedReminder.getId();
+                            reminderInput.setText(formatIsoToLocal(savedReminder.getReminderTime()));
+                        }
+                    }
+
+                    @Override
+                    public void onError(String errorMessage) {
+                        System.err.println("Failed to save reminder.");
+                    }
+                });
+            }
+
             ((TextView) findViewById(R.id.taskFormHeading)).setText(R.string.redesign_edit_task);
             save.setText("Update Task");
 
@@ -143,13 +169,27 @@ public class CreateTaskActivity extends AppCompatActivity {
 
         if (reminderInput != null) {
             reminderInput.setOnClickListener(v -> {
-                Calendar c = Calendar.getInstance();
+                Calendar initial = selectedReminderCalendar != null
+                        ? selectedReminderCalendar
+                        : Calendar.getInstance();
                 new DatePickerDialog(
                         this,
                         (picker, year, month, day) -> {
                             new TimePickerDialog(
                                     this,
                                     (tp, hourOfDay, minute) -> {
+                                        Calendar picked = Calendar.getInstance();
+                                        picked.set(Calendar.YEAR, year);
+                                        picked.set(Calendar.MONTH, month);
+                                        picked.set(Calendar.DAY_OF_MONTH, day);
+                                        picked.set(Calendar.HOUR_OF_DAY, hourOfDay);
+                                        picked.set(Calendar.MINUTE, minute);
+                                        picked.set(Calendar.SECOND, 0);
+                                        picked.set(Calendar.MILLISECOND, 0);
+
+                                        selectedReminderCalendar = picked;
+                                        reminderModiifed = true;
+
                                         String formatted = String.format(
                                                 Locale.US,
                                                 "%04d-%02d-%02d %02d:%02d",
@@ -157,14 +197,14 @@ public class CreateTaskActivity extends AppCompatActivity {
                                         );
                                         reminderInput.setText(formatted);
                                     },
-                                    c.get(Calendar.HOUR_OF_DAY),
-                                    c.get(Calendar.MINUTE),
+                                    initial.get(Calendar.HOUR_OF_DAY),
+                                    initial.get(Calendar.MINUTE),
                                     false
                             ).show();
                         },
-                        c.get(Calendar.YEAR),
-                        c.get(Calendar.MONTH),
-                        c.get(Calendar.DAY_OF_MONTH)
+                        initial.get(Calendar.YEAR),
+                        initial.get(Calendar.MONTH),
+                        initial.get(Calendar.DAY_OF_MONTH)
                 ).show();
             });
         }
@@ -207,10 +247,7 @@ public class CreateTaskActivity extends AppCompatActivity {
                 repository.updateItem(existingTaskId, toUpdate, new NetworkCallback<PendingItem>() {
                     @Override
                     public void onSuccess(PendingItem result) {
-                        save.setEnabled(true);
-                        Toast.makeText(CreateTaskActivity.this, "Task updated: " + toUpdate.getTitle(), Toast.LENGTH_SHORT).show();
-                        setResult(RESULT_OK);
-                        finish();
+                        saveReminderAndFinish(existingTaskId, "Task updated: " + toUpdate.getTitle(), save);
                     }
 
                     @Override
@@ -222,13 +259,11 @@ public class CreateTaskActivity extends AppCompatActivity {
             } else {
                 String startDate = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
 
-                repository.createItem(t, waiting, startDate, serverDate, 0, n, selectedPriority, (com.pending.model.TaskCategory) categorySpinner.getSelectedItem(), new NetworkCallback<PendingItem>() {
+                repository.createItem(t, waiting, startDate, serverDate, 0, n, selectedPriority, (TaskCategory) categorySpinner.getSelectedItem(), new NetworkCallback<PendingItem>() {
                     @Override
                     public void onSuccess(PendingItem result) {
-                        save.setEnabled(true);
-                        Toast.makeText(CreateTaskActivity.this, "Task created: " + t, Toast.LENGTH_LONG).show();
-                        setResult(RESULT_OK);
-                        finish();
+                        Long createdTaskId = result != null ? result.getId() : null;
+                        saveReminderAndFinish(createdTaskId, "Task created: " + t, save);
                     }
 
                     @Override
@@ -253,6 +288,10 @@ public class CreateTaskActivity extends AppCompatActivity {
                     repository.deleteItem(existingTaskId, new NetworkCallback<String>() {
                         @Override
                         public void onSuccess(String result) {
+                            if (existingReminderId != null) {
+                                com.pending.notifications.ReminderScheduler.cancelById(
+                                        CreateTaskActivity.this, existingReminderId);
+                            }
                             Toast.makeText(CreateTaskActivity.this, "Task deleted", Toast.LENGTH_SHORT).show();
                             setResult(RESULT_OK);
                             finish();
@@ -266,5 +305,88 @@ public class CreateTaskActivity extends AppCompatActivity {
                 })
                 .setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss())
                 .show();
+    }
+
+    private void saveReminderAndFinish(Long taskId, String successMessage, Button saveButton) {
+        if(!reminderModiifed || selectedReminderCalendar == null && taskId == null) {
+            saveButton.setEnabled(true);
+            Toast.makeText(CreateTaskActivity.this, successMessage, Toast.LENGTH_SHORT).show();
+            setResult(RESULT_OK);
+            finish();
+            return;
+        }
+
+        String isoReminderTime = toIsoUTC(selectedReminderCalendar);
+
+        if(existingReminderId != null) {
+            com.pending.notifications.ReminderScheduler.cancelById(CreateTaskActivity.this, existingReminderId);
+            repository.deleteReminder(existingReminderId, new NetworkCallback<Void>() {
+                @Override
+                public void onSuccess(Void result) {
+                    scheduleNewReminder(taskId, isoReminderTime, successMessage, saveButton);
+                }
+
+                @Override
+                public void onError(String errorMessage) {
+                    scheduleNewReminder(taskId, isoReminderTime, successMessage, saveButton);
+                }
+            });
+        }else {
+            scheduleNewReminder(taskId, isoReminderTime, successMessage, saveButton);
+        }
+    }
+
+    private void scheduleNewReminder(Long taskId, String isoReminderTime, String successMessage, Button saveButton) {
+        repository.createReminder(taskId, isoReminderTime, new NetworkCallback<Reminder>() {
+            @Override
+            public void onSuccess(Reminder result) {
+                String taskTitle = ((EditText) findViewById(R.id.taskTitleInput)).getText().toString().trim();
+                String waitingOn = ((EditText) findViewById(R.id.taskWaitingOnInput)).getText().toString().trim();
+                com.pending.notifications.ReminderScheduler.scheduleSingle(
+                        CreateTaskActivity.this, result, taskTitle, waitingOn);
+
+                saveButton.setEnabled(true);
+                Toast.makeText(CreateTaskActivity.this, successMessage + " (reminder scheduled)", Toast.LENGTH_SHORT).show();
+                setResult(RESULT_OK);
+                finish();
+            }
+
+            @Override
+            public void onError(String errorMessage) {
+                saveButton.setEnabled(true);
+                Toast.makeText(CreateTaskActivity.this, successMessage + ", but reminder failed: " + errorMessage, Toast.LENGTH_SHORT).show();
+                setResult(RESULT_OK);
+                finish();
+            }
+        });
+    }
+
+    private String toIsoUTC(Calendar calendar) {
+        SimpleDateFormat isoFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
+        isoFormat.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return isoFormat.format(calendar.getTime());
+    }
+
+    private String formatIsoToLocal(String isoString) {
+        if(isoString == null || isoString.isEmpty()) {
+            return "";
+        }
+
+        try {
+            String normalized = isoString.replaceFirst("\\.\\d+", "");
+            if(normalized.endsWith("Z")) {
+                normalized = normalized.substring(0, normalized.length() - 1) + "+0000";
+            }else{
+                normalized = normalized.replaceFirst("([+-]\\d{2}):(\\d{2})$", "$1$2");
+            }
+            SimpleDateFormat isoParser = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US);
+            Date parsed = isoParser.parse(normalized);
+            if (parsed != null) {
+                SimpleDateFormat displayFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
+                return displayFormat.format(parsed);
+            }
+        }catch(Exception ignored) {}
+
+        return isoString;
     }
 }

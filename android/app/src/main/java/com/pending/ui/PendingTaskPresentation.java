@@ -73,7 +73,8 @@ public final class PendingTaskPresentation {
               + Objects.toString(t.getWaitingOn(), "");
       if (hay.toLowerCase(Locale.ROOT).contains(q)) out.add(t);
     }
-    out.sort(Comparator.comparing(t -> due(t).isEmpty() ? "9999" : due(t)));
+    Comparator<PendingItem> priorityReversed = Comparator.comparing((PendingItem t) -> t.getPriority()).reversed();
+    out.sort(Comparator.comparing((PendingItem t) -> due(t).isEmpty() ? "9999" : due(t)).thenComparing(priorityReversed));
     return out;
   }
 

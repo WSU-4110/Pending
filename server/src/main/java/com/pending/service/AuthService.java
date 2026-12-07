@@ -1,7 +1,9 @@
 package com.pending.service;
 
 import com.pending.dto.*;
+import com.pending.model.AppPreferences;
 import com.pending.model.PendingUser;
+import com.pending.repository.AppPreferencesRepository;
 import com.pending.repository.PendingUserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,16 +20,19 @@ import java.util.Optional;
 public class AuthService {
 
     private final PendingUserRepository userRepository;
+    private final AppPreferencesRepository appPreferencesRepository;
     private final PasswordEncoder passwordEncoder;
     private final JWTService jwtService;
     private final EmailService emailService;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public AuthService(PendingUserRepository userRepository,
+                       AppPreferencesRepository appPreferencesRepository,
                        PasswordEncoder passwordEncoder,
                        JWTService jwtService,
                        EmailService emailService) {
         this.userRepository = userRepository;
+        this.appPreferencesRepository = appPreferencesRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.emailService = emailService;
@@ -90,6 +95,8 @@ public class AuthService {
 
         PendingUser savedUser = userRepository.save(newUser);
         emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.getFirstName(), savedUser.getLastName(), code);
+
+        appPreferencesRepository.save(new AppPreferences(savedUser.getId()));
 
         return new AuthResponse(
                 savedUser.getId(),
@@ -187,7 +194,7 @@ public class AuthService {
     public AuthResponse login(LoginRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
 
-        PendingUser user = userRepository.findByEmail(normalizedEmail)
+        PendingUser user = userRepository.findByEmailAndDeletedAtIsNull(normalizedEmail)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED,
                         "Invalid email or password. Please try again."
@@ -223,6 +230,17 @@ public class AuthService {
                 token,
                 "Login successful"
         );
+    }
+
+    @Transactional
+    public void deleteAccount(Long userId) {
+        PendingUser user = userRepository.findByIdAndDeletedAtIsNull(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "User account not found."
+                ));
+        user.setDeletedAt(OffsetDateTime.now());
+        userRepository.save(user);
     }
 
 }
