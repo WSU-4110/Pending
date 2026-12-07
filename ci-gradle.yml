@@ -1,4 +1,4 @@
-name: CI (Gradle)
+name: CI Server (Gradle)
 
 # CSC 4110 Lab Assignment 6. Builds the project and runs every unit test on each
 # push to main and on each pull request. Change the one line marked CHANGE.
