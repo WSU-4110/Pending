@@ -1,0 +1,26 @@
+name: CI (Gradle)
+
+# CSC 4110 Lab Assignment 6. Builds the project and runs every unit test on each
+# push to main and on each pull request. Change the one line marked CHANGE.
+# Android projects work too: GitHub's runner has the Android SDK installed.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: /server/gradlew  # CHANGE: the folder that holds gradlew ('.' for the top)
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'       # use '21' if your build asks for Java 21
+      - name: Make gradlew runnable
+        run: chmod +x gradlew
+      - name: Build and unit tests
+        run: ./gradlew test
