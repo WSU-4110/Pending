@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.OffsetDateTime;
@@ -29,6 +30,7 @@ public class ReminderController {
         this.reminderNotificationService = reminderNotificationService;
     }
 
+    @Transactional(readOnly = true)
     @GetMapping
     public ResponseEntity<List<Reminder>> getAllUserReminders(@AuthenticationPrincipal Long userId) {
         if (userId == null) {
@@ -37,6 +39,7 @@ public class ReminderController {
         return ResponseEntity.ok(reminderRepository.findAllActiveByOwnerId(userId));
     }
 
+    @Transactional(readOnly = true)
     @GetMapping("/task/{taskId}")
     public ResponseEntity<List<Reminder>> getReminderByTask(@PathVariable Long taskId, @AuthenticationPrincipal Long userId) {
         if(userId == null) {
@@ -45,15 +48,14 @@ public class ReminderController {
         return ResponseEntity.ok(reminderRepository.findByTaskIdAndOwnerId(taskId, userId));
     }
 
+    @Transactional
     @PostMapping
     public ResponseEntity<?> createReminder(@Valid @RequestBody Reminder reminder, @AuthenticationPrincipal Long userId) {
         if(userId == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not authenticated.");
         }
 
-        Optional<PendingItem> task = pendingItemRepository.findByIdAndOwnerIdAndDeletedAtIsNull(reminder.getTaskId(), userId);
-
-        if(task.isEmpty()) {
+        if (!pendingItemRepository.existsByIdAndOwnerIdAndDeletedAtIsNull(reminder.getTaskId(), userId)) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Task not found or does not belong to the user.");
         }
 
@@ -64,18 +66,19 @@ public class ReminderController {
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
+    @Transactional
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteReminder(@PathVariable Long id, @AuthenticationPrincipal Long userId) {
         if (userId == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not authenticated.");
         }
 
-        return reminderRepository.findByIdAndOwnerId(id, userId)
-                .map(reminder -> {
-                    reminderRepository.deleteById(reminder.getId());
-                    return ResponseEntity.ok("Reminder deleted.");
-                })
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        int deleted = reminderRepository.deleteByIdAndOwnerId(id, userId);
+        if (deleted == 0) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok("Reminder deleted.");
     }
 
     @PostMapping("/test-email/{taskId}")

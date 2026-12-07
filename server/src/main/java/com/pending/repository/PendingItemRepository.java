@@ -10,7 +10,11 @@ public interface PendingItemRepository extends JpaRepository<PendingItem, Long> 
 
     List<PendingItem> findByOwnerId(Long ownerID);
 
-    Optional<PendingItem> findByIdAndOwnerIdAndDeletedAtIsNull(Long id, Long ownerID);
+    List<PendingItem> findByOwnerIdAndDeletedAtIsNull(Long ownerId);
+
+    Optional<PendingItem> findByIdAndOwnerIdAndDeletedAtIsNull(Long id, Long ownerId);
+
+    boolean existsByIdAndOwnerIdAndDeletedAtIsNull(Long id, Long ownerId);
 
     boolean existsByIdAndOwnerId(Long id, Long ownerID);
 

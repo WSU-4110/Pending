@@ -13,6 +13,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -33,7 +34,10 @@ public class EmailService {
     @Value("${resend.from.email}")
     private String fromEmail;
 
-    private final HttpClient httpClient = HttpClient.newHttpClient();
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(5))
+            .build();
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public void sendVerificationEmail(String toEmail, String firstName, String lastName, String code) {
@@ -173,7 +177,7 @@ public class EmailService {
                         </tr>
                     </table>
                 </body>
-                """.formatted(firstName, code);
+                """.formatted(escapeHtml(firstName), escapeHtml(code));
 
         String subject = "Your Pending Verification Code: " + code;
         sendEmail(toEmail, subject, htmlContent);
@@ -188,7 +192,7 @@ public class EmailService {
         String expectedDate = task.getExpectedResponseDate() != null
                 ? escapeHtml(task.getExpectedResponseDate().format(DATE_FORMAT)) : "Not set";
         String notes = (task.getNotes() != null && !task.getNotes().isBlank())
-                ? escapeHtml(task.getNotes().replace("\n", "<br>")) : "No additional notes.";
+                ? escapeHtml(task.getNotes()).replace("\n", "<br>") : "No additional notes.";
         String scheduledFor = reminderTime != null
                 ? reminderTime.withOffsetSameInstant(ZoneOffset.UTC).format(REMINDER_TIME_FORMAT)
                 : "Immediate Reminder";
@@ -351,34 +355,58 @@ public class EmailService {
                 "html", htmlContent
         );
 
+        String requestBody;
         try {
-            String requestBody = objectMapper.writeValueAsString(payload);
+            requestBody = objectMapper.writeValueAsString(payload);
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to serialize email payload", e);
+        }
 
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("https://api.resend.com/emails"))
-                    .header("Authorization", "Bearer " + resendAPIKey)
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(requestBody))
-                    .build();
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("https://api.resend.com/emails"))
+                .timeout(java.time.Duration.ofSeconds(10))
+                .header("Authorization", "Bearer " + resendAPIKey)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+                .build();
 
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        int maxAttempts = 3;
+        long[] backoffMs = {500L, 1500L};
 
-            if(response.statusCode() >= 400) {
-                System.err.println("RESEND API ERROR: " + response.body());
-                throw new ResponseStatusException(
-                        HttpStatus.INTERNAL_SERVER_ERROR,
-                        "Failed to send verification email via Resend: " + response.body()
-                );
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+                int status = response.statusCode();
+
+                if (status < 400) {
+                    return;
+                }
+
+                boolean retryable = status == 429 || status >= 500;
+                if (!retryable || attempt == maxAttempts) {
+                    System.err.println("RESEND API ERROR (" + status + "): " + response.body());
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_GATEWAY,
+                            "Failed to send email via Resend (HTTP " + status + ")"
+                    );
+                }
+            } catch (ResponseStatusException e) {
+                throw e;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Email request interrupted", e);
+            } catch (Exception e) {
+                if (attempt == maxAttempts) {
+                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Error sending email via Resend", e);
+                }
             }
 
-        } catch(ResponseStatusException e) {
-            throw e;
-        } catch(Exception e) {
-            throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Error sending verification email",
-                    e
-            );
+            try {
+                Thread.sleep(backoffMs[attempt - 1]);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Email retry interrupted", ie);
+            }
         }
     }
 

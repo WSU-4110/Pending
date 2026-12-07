@@ -14,8 +14,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class ReminderNotificationService {
@@ -38,50 +39,67 @@ public class ReminderNotificationService {
         this.emailService = emailService;
     }
 
-    private boolean shouldSendEmailReminder(Long userId) {
-        Optional<AppPreferences> prefsOpt = appPreferencesRepository.findById(userId);
-        if(prefsOpt.isEmpty()) {
+    private boolean isEmailReminderEnabled(AppPreferences prefs) {
+        if (prefs == null) {
             return true;
         }
-
-        AppPreferences prefs = prefsOpt.get();
         return prefs.isNotificationEnabled() && prefs.isEmailNotifications();
     }
 
-    @Scheduled(fixedRate = 60000)
+    @Scheduled(fixedDelay = 60000)
     public void processDueReminders() {
         List<Reminder> dueReminders = reminderRepository.findByReminderTimeLessThanEqual(OffsetDateTime.now());
+        if (dueReminders.isEmpty()) {
+            return;
+        }
 
-        for(Reminder reminder : dueReminders) {
-            Optional<PendingItem> taskOpt = pendingItemRepository.findById(reminder.getTaskId());
+        Set<Long> taskIds = dueReminders.stream()
+                .map(Reminder::getTaskId)
+                .collect(Collectors.toSet());
+        Map<Long, PendingItem> tasksById = pendingItemRepository.findAllById(taskIds).stream()
+                .collect(Collectors.toMap(PendingItem::getId, Function.identity()));
 
-            if(taskOpt.isEmpty()
-                || taskOpt.get().getDeletedAt() != null
-                || taskOpt.get().getResolvedAt() != null
-                || (taskOpt.get().getStatus() != null && taskOpt.get().getStatus() == 3) ) {
-                reminderRepository.deleteById(reminder.getId());
+        Set<Long> ownerIds = tasksById.values().stream()
+                .map(PendingItem::getOwnerId)
+                .collect(Collectors.toSet());
+        Map<Long, PendingUser> usersById = pendingUserRepository.findAllById(ownerIds).stream()
+                .collect(Collectors.toMap(PendingUser::getId, Function.identity()));
+        Map<Long, AppPreferences> prefsByUserId = appPreferencesRepository.findAllById(ownerIds).stream()
+                .collect(Collectors.toMap(AppPreferences::getUserId, Function.identity()));
+
+        List<Long> idsToDelete = new ArrayList<>();
+
+        for (Reminder reminder : dueReminders) {
+            PendingItem task = tasksById.get(reminder.getTaskId());
+            if (task == null
+                    || task.getDeletedAt() != null
+                    || task.getResolvedAt() != null
+                    || (task.getStatus() != null && task.getStatus() >= 3)) {
+                idsToDelete.add(reminder.getId());
                 continue;
             }
 
-            PendingItem task = taskOpt.get();
-            Optional<PendingUser> userOpt = pendingUserRepository.findById(task.getOwnerId());
-
-            if(userOpt.isEmpty() || userOpt.get().isDeleted()) {
-                reminderRepository.deleteById(reminder.getId());
+            PendingUser user = usersById.get(task.getOwnerId());
+            if (user == null || user.isDeleted() || !user.isVerified()) {
+                idsToDelete.add(reminder.getId());
                 continue;
             }
 
-            if(!shouldSendEmailReminder(task.getOwnerId())) {
-                reminderRepository.deleteById(reminder.getId());
+            if (!isEmailReminderEnabled(prefsByUserId.get(task.getOwnerId()))) {
+                idsToDelete.add(reminder.getId());
                 continue;
             }
 
             try {
-                emailService.sendTaskReminderEmail(userOpt.get(), task, reminder.getReminderTime());
-                reminderRepository.deleteById(reminder.getId());
-            } catch(Exception e) {
+                emailService.sendTaskReminderEmail(user, task, reminder.getReminderTime());
+                idsToDelete.add(reminder.getId());
+            } catch (Exception e) {
                 System.err.println("Failed to send reminder email for reminder ID " + reminder.getId() + ": " + e.getMessage());
             }
+        }
+
+        if (!idsToDelete.isEmpty()) {
+            reminderRepository.deleteAllByIdInBatch(idsToDelete);
         }
     }
 
@@ -93,13 +111,14 @@ public class ReminderNotificationService {
                         "Task not found or does not belong to the authenticated user."
                 ));
 
-        PendingUser user = pendingUserRepository.findById(ownerId)
+        PendingUser user = pendingUserRepository.findByIdAndDeletedAtIsNull(ownerId)
                 .orElseThrow(() -> new ResponseStatusException(
-                       HttpStatus.NOT_FOUND,
-                       "User not found."
+                        HttpStatus.NOT_FOUND,
+                        "User not found."
                 ));
 
-        if(!shouldSendEmailReminder(ownerId)) {
+        AppPreferences prefs = appPreferencesRepository.findById(ownerId).orElse(null);
+        if (!isEmailReminderEnabled(prefs)) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Email notifications are disabled in user preferences."

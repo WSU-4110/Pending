@@ -14,16 +14,42 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.Collections;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class JWTAuthFilter extends OncePerRequestFilter {
 
+    private static final long CACHE_TTL_MS = 30_000L;
+    private ConcurrentHashMap<Long, Long> activeUserCache = new ConcurrentHashMap<>();
     private final JWTService jwtService;
     private final PendingUserRepository userRepository;
 
     public JWTAuthFilter(JWTService jwtService, PendingUserRepository userRepository) {
         this.jwtService = jwtService;
         this.userRepository = userRepository;
+    }
+
+    public void evictUser(Long userId) {
+        if (userId != null) {
+            activeUserCache.remove(userId);
+        }
+    }
+
+    private boolean isActiveUser(Long userId) {
+        long now = System.currentTimeMillis();
+        Long expiresAt = activeUserCache.get(userId);
+        if (expiresAt != null && expiresAt > now) {
+            return true;
+        }
+
+        boolean active = userRepository.existsByIdAndDeletedAtIsNull(userId);
+        if (active) {
+            activeUserCache.put(userId, now + CACHE_TTL_MS);
+        } else {
+            activeUserCache.remove(userId);
+        }
+
+        return active;
     }
 
     @Override
@@ -45,7 +71,7 @@ public class JWTAuthFilter extends OncePerRequestFilter {
 
             if(userId != null
                     && SecurityContextHolder.getContext().getAuthentication() == null
-                    && userRepository.existsByIdAndDeletedAtIsNull(userId)) {
+                    && isActiveUser(userId)) {
 
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
