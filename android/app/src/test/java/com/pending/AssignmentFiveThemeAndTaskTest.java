@@ -11,8 +11,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 
 import androidx.appcompat.app.AppCompatDelegate;
-import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.google.gson.Gson;
 import com.pending.model.PendingItem;
@@ -23,7 +21,12 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-@RunWith(AndroidJUnit4.class)
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, application = PendingApplication.class)
 public class AssignmentFiveThemeAndTaskTest {
     private PendingApplication app;
     private SharedPreferences appearance;
@@ -33,8 +36,7 @@ public class AssignmentFiveThemeAndTaskTest {
 
     @Before
     public void rememberAppearance() {
-        app = (PendingApplication) InstrumentationRegistry.getInstrumentation()
-                .getTargetContext().getApplicationContext();
+        app = (PendingApplication) RuntimeEnvironment.getApplication();
         appearance = app.getSharedPreferences("appearance", Context.MODE_PRIVATE);
         savedChoice = appearance.contains("dark_theme");
         savedDark = appearance.getBoolean("dark_theme", false);
