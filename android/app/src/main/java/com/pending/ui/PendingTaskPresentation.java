@@ -4,8 +4,11 @@ import com.pending.model.PendingItem;
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.regex.Pattern;
 
 public final class PendingTaskPresentation {
+  private static final Pattern ISO_DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
+
   private PendingTaskPresentation() {}
 
   public static String date(Date value) {
@@ -13,7 +16,8 @@ public final class PendingTaskPresentation {
   }
 
   public static boolean completed(PendingItem t) {
-    return t.getStatus() != null && t.getStatus() >= 3;
+    Integer status = t == null ? null : t.getStatus();
+    return status != null && status == 3;
   }
 
   public static String completionDate(PendingItem task) {
@@ -33,13 +37,16 @@ public final class PendingTaskPresentation {
   }
 
   public static boolean active(PendingItem t) {
-    return t.getDeletedAt() == null || t.getDeletedAt().isEmpty();
+    if (t == null) return false;
+    String deletedAt = t.getDeletedAt();
+    return deletedAt == null || deletedAt.trim().isEmpty();
   }
 
   public static String due(PendingItem t) {
     String s = t.getExpectedResponseDate();
     if (s == null || s.length() < 10) return "";
     s = s.substring(0, 10);
+    if (!ISO_DATE.matcher(s).matches()) return "";
     SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
     f.setLenient(false);
     ParsePosition p = new ParsePosition(0);
@@ -61,7 +68,8 @@ public final class PendingTaskPresentation {
   public static List<PendingItem> filter(
       List<PendingItem> tasks, String query, String day, int state) {
     List<PendingItem> out = new ArrayList<>();
-    String q = query.trim().toLowerCase(Locale.ROOT);
+    if (tasks == null) return out;
+    String q = Objects.toString(query, "").trim().toLowerCase(Locale.ROOT);
     for (PendingItem t : tasks) {
       if (!active(t) || (state == 1 && completed(t)) || (state == 2 && !completed(t))) continue;
       if (day != null && !day.equals(due(t))) continue;
@@ -73,12 +81,15 @@ public final class PendingTaskPresentation {
               + Objects.toString(t.getWaitingOn(), "");
       if (hay.toLowerCase(Locale.ROOT).contains(q)) out.add(t);
     }
-    Comparator<PendingItem> priorityReversed = Comparator.comparing((PendingItem t) -> t.getPriority()).reversed();
-    out.sort(Comparator.comparing((PendingItem t) -> due(t).isEmpty() ? "9999" : due(t)).thenComparing(priorityReversed));
+    Comparator<PendingItem> descendingPriority =
+        Comparator.comparing(PendingItem::getPriority, Comparator.nullsLast(Comparator.reverseOrder()));
+    out.sort(Comparator.comparing((PendingItem t) -> due(t).isEmpty() ? "9999" : due(t))
+        .thenComparing(descendingPriority));
     return out;
   }
 
   public static int[] weekly(List<PendingItem> tasks, Date now) {
+    if (tasks == null || tasks.isEmpty()) return new int[] {0, 0};
     Calendar c = Calendar.getInstance();
     c.setTime(now);
     int delta = (c.get(Calendar.DAY_OF_WEEK) - Calendar.MONDAY + 7) % 7;
