@@ -9,6 +9,7 @@
     android:fitsSystemWindows="true">
 
     <!-- Screen content -->
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -59,17 +60,34 @@
 
     </LinearLayout>
 
-    <!-- Bottom navigation -->
-    <com.google.android.material.bottomnavigation.BottomNavigationView
-        android:id="@+id/bottomNavigation"
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/pastel_white"
-        android:minHeight="72dp"
-        app:menu="@menu/bottom_nav_menu"
-        app:labelVisibilityMode="labeled"
-        app:itemIconTint="@color/bottom_nav_tint"
-        app:itemTextColor="@color/bottom_nav_tint"
-        app:itemActiveIndicatorStyle="@style/PendingBottomNavIndicator" />
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="12dp"
+        android:layout_weight="0"
+        app:cardBackgroundColor="@color/settings_white"
+        app:cardCornerRadius="28dp"
+        app:cardElevation="0dp"
+        app:strokeWidth="0dp">
+
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/bottomNavigation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            android:minHeight="72dp"
+            app:elevation="0dp"
+            app:itemBackground="@drawable/settings_nav_item_background"
+            app:itemIconSize="22dp"
+            app:itemIconTint="@color/settings_nav_tint"
+            app:itemTextAppearanceActive="@style/SettingsNavLabel"
+            app:itemTextAppearanceInactive="@style/SettingsNavLabel"
+            app:itemTextColor="@color/settings_nav_tint"
+            app:labelVisibilityMode="labeled"
+            app:menu="@menu/settings_bottom_nav" />
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Bottom navigation -->
 
 </LinearLayout>
