@@ -16,8 +16,13 @@ import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.pending.R;
+import com.pending.model.AppPreferences;
+import com.pending.repository.NetworkCallback;
 
 public final class NotificationSettingsActivity extends AppCompatActivity {
+
+    private boolean isBindingUI = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -62,14 +67,68 @@ public final class NotificationSettingsActivity extends AppCompatActivity {
 
         MaterialSwitch sound = findViewById(R.id.notificationSound);
         sound.setChecked(preferences.isSoundEnabled());
-        sound.setOnCheckedChangeListener((button, checked) -> preferences.setSoundEnabled(checked));
+        sound.setOnCheckedChangeListener((button, checked) -> {
+            if(isBindingUI) return;
+            preferences.setSoundEnabled(checked);
+            pushChanges(preferences);
+        });
 
         MaterialSwitch vibration = findViewById(R.id.notificationVibration);
         vibration.setChecked(preferences.isVibrationEnabled());
-        vibration.setOnCheckedChangeListener((button, checked) -> preferences.setVibrationEnabled(checked));
+        vibration.setOnCheckedChangeListener((button, checked) -> {
+            if(isBindingUI) return;
+            preferences.setVibrationEnabled(checked);
+            pushChanges(preferences);
+        });
 
         MaterialSwitch email = findViewById(R.id.notificationEmail);
         email.setChecked(preferences.isEmailEnabled());
-        email.setOnCheckedChangeListener((button, checked) -> preferences.setEmailEnabled(checked));
+        email.setOnCheckedChangeListener((button, checked) -> {
+            if(isBindingUI) return;
+            preferences.setEmailEnabled(checked);
+            pushChanges(preferences);
+        });
+
+        preferences.syncFromServer(new NetworkCallback<AppPreferences>() {
+            @Override
+            public void onSuccess(AppPreferences result) {
+                if(!isFinishing() && !isDestroyed()) {
+                    bindSwitches(preferences, sound, vibration, email);
+                }
+            }
+
+            // Empty since we want to keep cached values if the server doesn't respond.
+            @Override
+            public void onError(String errorMessage) {}
+        });
+    }
+
+    private void bindSwitches(NotificationPreferences preferences,
+                              MaterialSwitch sound,
+                              MaterialSwitch vibration,
+                              MaterialSwitch email) {
+        isBindingUI = true;
+        sound.setChecked(preferences.isSoundEnabled());
+        vibration.setChecked(preferences.isVibrationEnabled());
+        email.setChecked(preferences.isEmailEnabled());
+        isBindingUI = false;
+    }
+
+    private void pushChanges(NotificationPreferences preferences) {
+        preferences.pushToServer(new NetworkCallback<AppPreferences>() {
+            @Override
+            public void onSuccess(AppPreferences result) {}
+
+            @Override
+            public void onError(String errorMessage) {
+                if(!isFinishing() && !isDestroyed()) {
+                    Toast.makeText(
+                            NotificationSettingsActivity.this,
+                            "Saved locally; failed to sync: " + errorMessage,
+                            Toast.LENGTH_SHORT
+                    ).show();
+                }
+            }
+        });
     }
 }

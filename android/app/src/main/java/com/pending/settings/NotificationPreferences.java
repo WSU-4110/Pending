@@ -6,7 +6,13 @@ import android.content.SharedPreferences;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.pending.PendingApplication;
+import com.pending.model.AppPreferences;
 import com.pending.network.SessionManager;
+import com.pending.repository.NetworkCallback;
+import com.pending.repository.PendingRepository;
+
+import org.jetbrains.annotations.NotNull;
 
 /** Notification choices stored on this installation for one Pending account. */
 public final class NotificationPreferences {
@@ -28,13 +34,17 @@ public final class NotificationPreferences {
         }
     }
 
+    private final Context appContext;
     private final long userId;
     private final SharedPreferences preferences;
+    private PendingRepository repository;
 
-    NotificationPreferences(Context context, long userId) {
+    public NotificationPreferences(Context context, long userId) {
+        this.appContext = context.getApplicationContext();
         this.userId = userId;
-        preferences = context.getApplicationContext().getSharedPreferences(
+        this.preferences = context.getApplicationContext().getSharedPreferences(
                 FILE_PREFIX + userId, Context.MODE_PRIVATE);
+        this.repository = new PendingRepository(appContext);
     }
 
     /** Opens preferences for the active session, or returns null when there is no signed-in account. */
@@ -86,10 +96,74 @@ public final class NotificationPreferences {
     }
 
     public boolean isEmailEnabled() {
-        return preferences.getBoolean(KEY_EMAIL, false);
+        return preferences.getBoolean(KEY_EMAIL, true);
     }
 
     public void setEmailEnabled(boolean enabled) {
         preferences.edit().putBoolean(KEY_EMAIL, enabled).apply();
+    }
+
+    @NotNull
+    public AppPreferences toModel() {
+        AppPreferences model = new AppPreferences(
+                PendingApplication.getThemeName(appContext),
+                isNotificationsEnabled(),
+                isSoundEnabled(),
+                isVibrationEnabled(),
+                isEmailEnabled()
+        );
+        model.setUserId(userId);
+        return model;
+    }
+
+    public void applyFromServer(@NonNull AppPreferences remote) {
+        preferences.edit()
+                .putBoolean(KEY_NOTIFICATIONS, remote.isNotificationEnabled())
+                .putBoolean(KEY_SOUND, remote.isSound())
+                .putBoolean(KEY_VIBRATION, remote.isVibration())
+                .putBoolean(KEY_EMAIL, remote.isEmailNotifications())
+                .apply();
+
+        boolean dark = "DARK".equalsIgnoreCase(remote.getTheme());
+        PendingApplication.setDarkTheme(appContext, dark);
+    }
+
+    public void syncFromServer(@Nullable NetworkCallback<AppPreferences> callback) {
+        repository.getAppPreferences(new NetworkCallback<AppPreferences>() {
+            @Override
+            public void onSuccess(AppPreferences result) {
+                if(result != null) {
+                    applyFromServer(result);
+                }
+                if(callback != null) {
+                    callback.onSuccess(result);
+                }
+            }
+
+            @Override
+            public void onError(String errorMessage) {
+                if(callback != null) {
+                    callback.onError(errorMessage);
+                }
+            }
+        });
+    }
+
+    public void pushToServer(@Nullable NetworkCallback<AppPreferences> callback) {
+        repository.updateAppPreferences(toModel(), new NetworkCallback<AppPreferences>() {
+            @Override
+            public void onSuccess(AppPreferences result) {
+                if(callback != null) {
+                    callback.onSuccess(result);
+                }
+            }
+
+            @Override
+            public void onError(String errorMessage) {
+                if(callback != null) {
+                    callback.onError(errorMessage);
+                }
+            }
+        });
     }
 }
