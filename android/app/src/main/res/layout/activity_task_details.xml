@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
-    android:background="#F7FAF8">
+    android:background="@color/background">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -17,7 +17,7 @@
             android:layout_height="wrap_content"
             android:text="‹   Pending details"
             android:textSize="20sp"
-            android:textColor="#203D35"
+            android:textColor="@color/darkText"
             android:paddingBottom="30dp" />
 
         <LinearLayout
@@ -25,14 +25,14 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:padding="18dp"
-            android:background="#FFFFFF">
+            android:background="@color/pastel_white">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Awaiting response"
-                android:textColor="#267A67"
-                android:background="#E2F3EC"
+                android:textColor="@color/theme_secondary"
+                android:background="@color/lightMint"
                 android:padding="8dp"
                 android:textSize="12sp" />
 
@@ -42,7 +42,7 @@
                 android:layout_height="wrap_content"
                 android:text="Client proposal response"
                 android:textSize="24sp"
-                android:textColor="#203D35"
+                android:textColor="@color/darkText"
                 android:layout_marginTop="15dp" />
 
             <TextView
@@ -51,7 +51,7 @@
                 android:layout_height="wrap_content"
                 android:text="Waiting for Lena to confirm the Q4 campaign scope, budget, and proposed kickoff date."
                 android:textSize="15sp"
-                android:textColor="#64736E"
+                android:textColor="@color/mutedText"
                 android:layout_marginTop="12dp" />
 
         </LinearLayout>
@@ -62,14 +62,14 @@
             android:orientation="vertical"
             android:layout_marginTop="20dp"
             android:padding="18dp"
-            android:background="#EAF4EF">
+            android:background="@color/pastel_soft">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="EXPECTED RESPONSE"
                 android:textSize="12sp"
-                android:textColor="#648278" />
+                android:textColor="@color/detail_label" />
 
             <TextView
                 android:id="@+id/taskDueDate"
@@ -77,7 +77,7 @@
                 android:layout_height="wrap_content"
                 android:text="Thursday, Oct 1, 2026"
                 android:textSize="16sp"
-                android:textColor="#203D35"
+                android:textColor="@color/darkText"
                 android:layout_marginTop="6dp" />
 
             <TextView
@@ -85,7 +85,7 @@
                 android:layout_height="wrap_content"
                 android:text="NEXT REMINDER"
                 android:textSize="12sp"
-                android:textColor="#648278"
+                android:textColor="@color/detail_label"
                 android:layout_marginTop="22dp" />
 
             <TextView
@@ -94,7 +94,7 @@
                 android:layout_height="wrap_content"
                 android:text="Wednesday, Sep 30 · 4:00 PM"
                 android:textSize="16sp"
-                android:textColor="#203D35"
+                android:textColor="@color/darkText"
                 android:layout_marginTop="6dp" />
 
             <TextView
@@ -102,7 +102,7 @@
                 android:layout_height="wrap_content"
                 android:text="CREATED"
                 android:textSize="12sp"
-                android:textColor="#648278"
+                android:textColor="@color/detail_label"
                 android:layout_marginTop="22dp" />
 
             <TextView
@@ -110,7 +110,7 @@
                 android:layout_height="wrap_content"
                 android:text="Sep 22, 2026 · 10:18 AM"
                 android:textSize="16sp"
-                android:textColor="#203D35"
+                android:textColor="@color/darkText"
                 android:layout_marginTop="6dp" />
 
         </LinearLayout>
@@ -126,8 +126,8 @@
             android:layout_height="52dp"
             android:text="✓  Mark as completed"
             android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#2B806B"
+            android:textColor="@color/on_primary"
+            android:backgroundTint="@color/primary"
             android:layout_marginTop="24dp" />
 
         <LinearLayout
@@ -143,8 +143,8 @@
                 android:layout_weight="1"
                 android:text="✎  Edit task"
                 android:textAllCaps="false"
-                android:textColor="#267A67"
-                android:backgroundTint="#E2F3EC" />
+                android:textColor="@color/theme_secondary"
+                android:backgroundTint="@color/lightMint" />
 
             <Button
                 android:id="@+id/btnDelete"
@@ -153,8 +153,8 @@
                 android:layout_weight="1"
                 android:text="Delete"
                 android:textAllCaps="false"
-                android:textColor="#B33B3B"
-                android:backgroundTint="#FCECEC"
+                android:textColor="@color/legacy_delete_text"
+                android:backgroundTint="@color/delete_background"
                 android:layout_marginStart="12dp" />
 
         </LinearLayout>

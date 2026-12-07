@@ -6,7 +6,7 @@
     </style>
     <style name="ThemeOverlay.PendingTaskDetails" parent="ThemeOverlay.Material3">
         <item name="colorPrimary">@color/task_details_deep</item>
-        <item name="colorOnPrimary">@color/task_details_white</item>
+        <item name="colorOnPrimary">@color/on_primary</item>
         <item name="colorSurface">@color/task_details_background</item>
         <item name="colorOnSurface">@color/task_details_ink</item>
         <item name="colorOnSurfaceVariant">@color/task_details_muted</item>
