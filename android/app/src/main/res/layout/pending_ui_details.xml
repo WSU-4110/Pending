@@ -269,7 +269,7 @@
         android:layout_marginTop="8dp"
         android:background="@drawable/task_details_button"
         app:backgroundTint="@color/pastel_pale_pink"
-        android:textColor="#9A3245"
+        android:textColor="@color/delete_text"
         android:textAllCaps="false"
         android:textSize="16sp"
         android:text="Delete task"

@@ -43,6 +43,9 @@ public class PendingUser {
     @Column(name = "verification_expiration")
     private OffsetDateTime verificationExpiration;
 
+    @Column
+    private OffsetDateTime deletedAt;
+
     public PendingUser() {}
 
     public PendingUser(String email, String passwordHash, String firstName, String lastName, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
@@ -133,5 +136,17 @@ public class PendingUser {
 
     public void setVerificationExpiration(OffsetDateTime verificationExpiration) {
         this.verificationExpiration = verificationExpiration;
+    }
+
+    public OffsetDateTime getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(OffsetDateTime deletedAt) {
+        this.deletedAt = deletedAt;
+    }
+
+    public boolean isDeleted(){
+        return deletedAt != null;
     }
 }

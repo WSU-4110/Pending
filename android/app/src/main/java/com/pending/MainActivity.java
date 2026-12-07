@@ -1,13 +1,8 @@
 package com.pending;
 
 import android.content.Intent;
-import android.graphics.Color;
+import android.content.res.Configuration;
 import android.os.Bundle;
-
-import android.text.InputType;
-import android.view.Gravity;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
 
 import android.text.TextUtils;
 import android.view.View;
@@ -16,33 +11,49 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.fragment.app.FragmentManager;
 
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.pending.model.AppPreferences;
 import com.pending.model.AuthResponse;
 import com.pending.model.PendingItem;
 import com.pending.network.SessionManager;
 import com.pending.repository.NetworkCallback;
 import com.pending.repository.PendingRepository;
+import com.pending.settings.NotificationPreferences;
+import com.pending.settings.NotificationSettingsActivity;
+import com.pending.settings.PrivacyDataSettingsActivity;
 
-import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.Date;
 import java.util.Locale;
-import java.text.SimpleDateFormat;
-
-import androidx.recyclerview.widget.RecyclerView;
-import androidx.recyclerview.widget.LinearLayoutManager;
-
-
-import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
   
     private PendingRepository repository;
     private SessionManager sessionManager;
+
+    private final androidx.activity.result.ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(
+                    new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+                    isGranted -> {
+                        if (isGranted && repository != null) {
+                            repository.syncRemindersOnStartup();
+                        }
+                    }
+            );
+
+    private void ensureNotificationPermissionAndSync() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                androidx.core.content.ContextCompat.checkSelfPermission(
+                        this, android.Manifest.permission.POST_NOTIFICATIONS)
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS);
+        } else if (repository != null) {
+            repository.syncRemindersOnStartup();
+        }
+    }
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,16 +63,26 @@ public class MainActivity extends AppCompatActivity {
         sessionManager = SessionManager.getInstance(this);
 
         if (sessionManager.isLoggedIn()) {
-            validateSessionOnBoot();
+            if (Boolean.TRUE.equals(getLastCustomNonConfigurationInstance())) {
+                showSettingsScreen();
+            } else {
+                validateSessionOnBoot();
+            }
         } else {
             showLandingScreen();
         }
+    }
+
+    @Override
+    public Object onRetainCustomNonConfigurationInstance() {
+        return findViewById(R.id.settingsRoot) != null;
     }
 
     private void validateSessionOnBoot() {
         repository.verifySession(new NetworkCallback<Boolean>() {
             @Override
             public void onSuccess(Boolean result) {
+                syncPreferencesFromServer();
                 showDashboardScreen();
             }
 
@@ -141,6 +162,7 @@ public class MainActivity extends AppCompatActivity {
                                         firstName != null ? firstName : "")
                                 .apply();
 
+                        syncPreferencesFromServer();
                         Toast.makeText(MainActivity.this,
                                 "Logged in successfully!",
                                 Toast.LENGTH_SHORT).show();
@@ -317,7 +339,9 @@ public class MainActivity extends AppCompatActivity {
     private com.pending.ui.PendingOverviewController pendingUi;
     private androidx.activity.OnBackPressedCallback pendingBack;
 
-    private void showDashboardScreen() { showPendingScreen(false); }
+    private void showDashboardScreen() {
+        ensureNotificationPermissionAndSync();
+        showPendingScreen(false); }
 
     private void showPendingScreen(boolean overview) {
         disposePendingScreen();
@@ -359,15 +383,30 @@ public class MainActivity extends AppCompatActivity {
         disposePendingScreen();
         setContentView(R.layout.activity_settings);
 
-        // Match the warm canvas only while Settings is visible; restore other screens unchanged.
+        com.google.android.material.materialswitch.MaterialSwitch darkTheme =
+                findViewById(R.id.settingsDarkTheme);
+        int nightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        darkTheme.setChecked(nightMode == Configuration.UI_MODE_NIGHT_YES);
+        darkTheme.setOnCheckedChangeListener((button, checked) -> {
+                ((PendingApplication) getApplication()).setDarkTheme(checked);
+                NotificationPreferences prefs = NotificationPreferences.forSignedInUser(MainActivity.this);
+                if(prefs != null) {
+                    prefs.pushToServer(null);
+                }
+        });
+
+
+        // Match the Settings canvas while this screen is visible.
         final int previousStatusColor = getWindow().getStatusBarColor();
         final int previousNavigationColor = getWindow().getNavigationBarColor();
         final int previousSystemUi = getWindow().getDecorView().getSystemUiVisibility();
         int canvasColor = androidx.core.content.ContextCompat.getColor(this, R.color.settings_background);
         getWindow().setStatusBarColor(canvasColor);
         getWindow().setNavigationBarColor(canvasColor);
-        getWindow().getDecorView().setSystemUiVisibility(previousSystemUi
-                | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        int lightBarFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        getWindow().getDecorView().setSystemUiVisibility(getResources().getBoolean(R.bool.light_system_bars)
+                ? previousSystemUi | lightBarFlags : previousSystemUi & ~lightBarFlags);
         findViewById(R.id.settingsRoot).addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View view) { }
@@ -406,7 +445,41 @@ public class MainActivity extends AppCompatActivity {
             version.setVisibility(View.GONE);
         }
 
+        NotificationPreferences notificationPreferences = NotificationPreferences.forSignedInUser(this);
+        MaterialSwitch notifications = findViewById(R.id.settingsNotificationsSwitch);
+        notifications.setEnabled(notificationPreferences != null);
+        if (notificationPreferences != null) {
+            notifications.setChecked(notificationPreferences.isNotificationsEnabled());
+            notifications.setOnCheckedChangeListener((button, checked) -> {
+                notificationPreferences.setNotificationsEnabled(checked);
+                notificationPreferences.pushToServer(new NetworkCallback<AppPreferences>() {
+                    @Override
+                    public void onSuccess(AppPreferences result) {
+
+                    }
+
+                    @Override
+                    public void onError(String errorMessage) {
+                        if(!isFinishing() && !isDestroyed()) {
+                            Toast.makeText(
+                                    MainActivity.this,
+                                    "Saved locally; failed to sync: " + errorMessage,
+                                    Toast.LENGTH_SHORT
+                            ).show();
+                        }
+                    }
+                });
+            });
+        }
+
+        findViewById(R.id.settingsNotificationsEntry).setOnClickListener(v ->
+                startActivity(new Intent(this, NotificationSettingsActivity.class)));
+
+        findViewById(R.id.settingsPrivacyDataEntry).setOnClickListener(v ->
+                startActivity(new Intent(this, PrivacyDataSettingsActivity.class)));
+
         findViewById(R.id.logoutButton).setOnClickListener(v -> {
+            com.pending.notifications.ReminderScheduler.clearAll(this);
             sessionManager.logout();
             getPreferences(MODE_PRIVATE)
                     .edit()
@@ -563,6 +636,7 @@ public class MainActivity extends AppCompatActivity {
                 repository.verifyEmail(email, code, new NetworkCallback<AuthResponse>() {
                     @Override
                     public void onSuccess(AuthResponse result) {
+                        syncPreferencesFromServer();
                         Toast.makeText(MainActivity.this, "Email verified successfully!", Toast.LENGTH_SHORT).show();
                         showDashboardScreen();
                     }
@@ -589,6 +663,13 @@ public class MainActivity extends AppCompatActivity {
                     }
                 });
             });
+        }
+    }
+
+    private void syncPreferencesFromServer() {
+        NotificationPreferences prefs = NotificationPreferences.forSignedInUser(this);
+        if(prefs != null) {
+            prefs.syncFromServer(null);
         }
     }
 }
