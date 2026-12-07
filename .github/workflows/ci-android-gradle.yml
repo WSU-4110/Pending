@@ -1,0 +1,67 @@
+
+name: CI Android (Gradle)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  android-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Make Gradle wrapper runnable
+        run: chmod +x gradlew
+
+      - name: Unit tests
+        run: |
+          ./gradlew test --console=plain
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          total = passed = failed = skipped = 0
+
+          for file in Path("app/build/test-results").glob(
+              "test*/TEST-*.xml"
+          ):
+              for test in ET.parse(file).iter("testcase"):
+                  total += 1
+                  error = any(
+                      child.tag in ("failure", "error")
+                      for child in test
+                  )
+                  skip = any(
+                      child.tag == "skipped" for child in test
+                  )
+                  status = "FAIL" if error else (
+                      "SKIP" if skip else "PASS"
+                  )
+                  print(
+                      f"{status}: "
+                      f"{test.get('classname')}."
+                      f"{test.get('name')}"
+                  )
+                  failed += int(error)
+                  skipped += int(skip and not error)
+                  passed += int(not error and not skip)
+
+          print(
+              f"TOTAL: {total}, PASSED: {passed}, "
+              f"FAILED: {failed}, SKIPPED: {skipped}"
+          )
+          if total == 0:
+              raise SystemExit("No unit test results found")
+          PY
