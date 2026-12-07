@@ -3,81 +3,345 @@
     <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@android:color/transparent">
 
 
-        <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp" android:paddingBottom="72dp">
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp"
+                android:paddingBottom="72dp">
 
 
-                <LinearLayout android:id="@+id/pendingUiBrand" android:layout_width="match_parent" android:layout_height="52dp" android:gravity="center_vertical" android:orientation="horizontal">
-                    <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/redesign_brand_mark" android:importantForAccessibility="no"/>
-                    <TextView android:id="@+id/pendingUiBrandName" style="@style/PendingUiText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Pending" android:textSize="23sp" android:layout_marginStart="8dp" android:textStyle="bold"/>
+                <LinearLayout
+                    android:id="@+id/pendingUiBrand"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/redesign_brand_mark" />
+
+                    <TextView
+                        android:id="@+id/pendingUiBrandName"
+                        style="@style/PendingUiText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="Pending"
+                        android:textSize="23sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
 
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-                    <TextView android:id="@+id/pendingUiGreeting" style="@style/PendingUiText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="" android:textSize="25sp" android:layout_weight="1" android:fontFamily="sans-serif-medium"/>
-                    <ImageButton android:id="@+id/pendingUiBell" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:background="@drawable/pending_ui_white" android:elevation="3dp" android:src="@drawable/pending_ui_ic_bell" android:contentDescription="Notifications unavailable"/>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/pendingUiGreeting"
+                        style="@style/PendingUiText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text=""
+                        android:textSize="25sp" />
+
+                    <ImageButton
+                        android:id="@+id/pendingUiBell"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/pending_ui_white"
+                        android:contentDescription="Notifications unavailable"
+                        android:elevation="3dp"
+                        android:padding="12dp"
+                        android:src="@drawable/pending_ui_ic_bell" />
                 </LinearLayout>
 
 
-                <TextView android:id="@+id/pendingUiSubtitle" style="@style/PendingUiText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Here’s what’s waiting on you today." android:textSize="15sp" android:layout_marginTop="4dp" android:layout_marginBottom="20dp"/>
+                <TextView
+                    android:id="@+id/pendingUiSubtitle"
+                    style="@style/PendingUiText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="20dp"
+                    android:text="Here’s what’s waiting on you today."
+                    android:textSize="15sp" />
 
 
-                <EditText android:id="@+id/pendingUiSearch" android:layout_width="match_parent" android:layout_height="52dp" android:background="@drawable/pending_ui_white" android:elevation="2dp" android:padding="14dp" android:drawableStart="@drawable/pending_ui_ic_search" android:drawablePadding="10dp" android:hint="Search your tasks…" android:textColor="@color/pastel_ink" android:textColorHint="@color/pastel_muted" android:textSize="15sp" android:singleLine="true" android:inputType="text"/>
+                <EditText
+                    android:id="@+id/pendingUiSearch"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:background="@drawable/pending_ui_white"
+                    android:drawableStart="@drawable/pending_ui_ic_search"
+                    android:drawablePadding="10dp"
+                    android:elevation="2dp"
+                    android:hint="Search your tasks…"
+                    android:inputType="text"
+                    android:padding="14dp"
+                    android:singleLine="true"
+                    android:textColor="@color/pastel_ink"
+                    android:textColorHint="@color/pastel_muted"
+                    android:textSize="15sp" />
 
 
-                <LinearLayout android:id="@+id/pendingUiStats" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">
-                    <LinearLayout android:id="@+id/pendingUiOpen" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="106dp" android:layout_margin="6dp" android:padding="16dp" android:orientation="vertical" android:background="@drawable/pending_ui_sage">
-                        <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/pending_ui_ic_calendar" android:importantForAccessibility="no"/>
-                        <TextView android:id="@+id/pendingUiOpenCount" style="@style/PendingUiText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textSize="32sp" android:textStyle="bold"/>
-                        <TextView android:id="@+id/pendingUiOpenLabel" style="@style/PendingUiText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Open tasks" android:textSize="16sp"/>
+                <LinearLayout
+                    android:id="@+id/pendingUiStats"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/pendingUiOpen"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/pending_ui_sage"
+                        android:minHeight="106dp"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <ImageView
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/pending_ui_ic_calendar" />
+
+                        <TextView
+                            android:id="@+id/pendingUiOpenCount"
+                            style="@style/PendingUiText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="—"
+                            android:textSize="32sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/pendingUiOpenLabel"
+                            style="@style/PendingUiText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Open tasks"
+                            android:textSize="16sp" />
                     </LinearLayout>
-                    <LinearLayout android:id="@+id/pendingUiDone" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="106dp" android:layout_margin="6dp" android:padding="16dp" android:orientation="vertical" android:background="@drawable/pending_ui_pink">
-                        <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/pending_ui_ic_check" android:importantForAccessibility="no"/>
-                        <TextView android:id="@+id/pendingUiDoneCount" style="@style/PendingUiText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textSize="32sp" android:textStyle="bold"/>
-                        <TextView android:id="@+id/pendingUiDoneLabel" style="@style/PendingUiText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Completed" android:textSize="16sp"/>
+
+                    <LinearLayout
+                        android:id="@+id/pendingUiDone"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/pending_ui_pink"
+                        android:minHeight="106dp"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <ImageView
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/pending_ui_ic_check" />
+
+                        <TextView
+                            android:id="@+id/pendingUiDoneCount"
+                            style="@style/PendingUiText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="—"
+                            android:textSize="32sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/pendingUiDoneLabel"
+                            style="@style/PendingUiText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Completed"
+                            android:textSize="16sp" />
                     </LinearLayout>
                 </LinearLayout>
 
 
-                <LinearLayout android:id="@+id/pendingUiWeek" android:layout_width="match_parent" android:layout_height="72dp" android:orientation="horizontal"/>
+                <LinearLayout
+                    android:id="@+id/pendingUiWeek"
+                    android:layout_width="match_parent"
+                    android:layout_height="72dp"
+                    android:orientation="horizontal" />
 
 
-                <HorizontalScrollView android:id="@+id/pendingUiFiltersScroll" android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
-                    <LinearLayout android:id="@+id/pendingUiFilters" android:layout_width="wrap_content" android:layout_height="52dp" android:gravity="center_vertical" android:orientation="horizontal"/>
+                <HorizontalScrollView
+                    android:id="@+id/pendingUiFiltersScroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/pendingUiFilters"
+                        android:layout_width="wrap_content"
+                        android:layout_height="52dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal" />
                 </HorizontalScrollView>
 
 
-                <LinearLayout android:id="@+id/pendingUiProgressSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="12dp">
-                    <TextView android:id="@+id/pendingUiProgressHeading" style="@style/PendingUiText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Weekly progress" android:textSize="18sp" android:textStyle="bold" android:layout_marginBottom="10dp"/>
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="98dp" android:padding="12dp" android:gravity="center_vertical" android:background="@drawable/pending_ui_badge_sage" android:orientation="horizontal">
-                        <com.pending.ui.PendingProgressRingView android:id="@+id/pendingUiRing" android:layout_width="70dp" android:layout_height="70dp" app:ringTrackColor="@color/pastel_blush" app:ringStartColor="@color/pastel_sage" app:ringEndColor="@color/pastel_action" app:ringTextColor="@color/pastel_ink"/>
-                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">
-                            <TextView android:id="@+id/pendingUiWeekTitle" style="@style/PendingUiText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="This week" android:textSize="17sp" android:textStyle="bold"/>
-                            <TextView android:id="@+id/pendingUiWeekProgress" style="@style/PendingUiText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="" android:textSize="13sp"/>
-                            <ProgressBar android:progressDrawable="@drawable/pending_ui_progress" android:minHeight="12dp" android:maxHeight="12dp" android:id="@+id/pendingUiBar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="12dp" android:layout_marginTop="8dp" android:progressTint="@color/pastel_action" android:progressBackgroundTint="@color/pastel_blush"/>
+                <LinearLayout
+                    android:id="@+id/pendingUiProgressSection"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/pendingUiProgressHeading"
+                        style="@style/PendingUiText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"
+                        android:text="Weekly progress"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="98dp"
+                        android:background="@drawable/pending_ui_badge_sage"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="12dp">
+
+                        <com.pending.ui.PendingProgressRingView
+                            android:id="@+id/pendingUiRing"
+                            android:layout_width="70dp"
+                            android:layout_height="70dp"
+                            app:ringEndColor="@color/pastel_action"
+                            app:ringStartColor="@color/pastel_sage"
+                            app:ringTextColor="@color/pastel_ink"
+                            app:ringTrackColor="@color/pastel_blush" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/pendingUiWeekTitle"
+                                style="@style/PendingUiText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="This week"
+                                android:textSize="17sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/pendingUiWeekProgress"
+                                style="@style/PendingUiText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text=""
+                                android:textSize="13sp" />
+
+                            <ProgressBar
+                                android:id="@+id/pendingUiBar"
+                                style="?android:attr/progressBarStyleHorizontal"
+                                android:layout_width="match_parent"
+                                android:layout_height="12dp"
+                                android:layout_marginTop="8dp"
+                                android:maxHeight="12dp"
+                                android:minHeight="12dp"
+                                android:progressBackgroundTint="@color/pastel_blush"
+                                android:progressDrawable="@drawable/pending_ui_progress"
+                                android:progressTint="@color/pastel_action" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
 
 
-                <TextView style="@style/PendingUiSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Categories" android:layout_marginTop="14dp" android:layout_marginBottom="8dp"/>
-                <HorizontalScrollView android:id="@+id/pendingUiCategories" android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
-                    <LinearLayout android:id="@+id/categoryChoices" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal"/>
+                <TextView
+                    style="@style/PendingUiSection"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="Categories" />
+
+                <HorizontalScrollView
+                    android:id="@+id/pendingUiCategories"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/categoryChoices"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
                 </HorizontalScrollView>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:gravity="center_vertical" android:orientation="horizontal">
-                    <TextView android:id="@+id/pendingUiListTitle" style="@style/PendingUiText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Today’s tasks" android:textSize="18sp" android:textStyle="bold" android:layout_weight="1"/>
-                    <TextView android:id="@+id/pendingUiSeeAll" style="@style/PendingUiText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="See all" android:textSize="15sp" android:minHeight="48dp" android:gravity="center" android:textColor="@color/pink_link"/>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/pendingUiListTitle"
+                        style="@style/PendingUiText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Today’s tasks"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/pendingUiSeeAll"
+                        style="@style/PendingUiText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:minHeight="48dp"
+                        android:text="See all"
+                        android:textColor="@color/pink_link"
+                        android:textSize="15sp" />
                 </LinearLayout>
 
 
-                <TextView android:id="@+id/pendingUiState" style="@style/PendingUiText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Loading tasks…" android:textSize="15sp" android:padding="12dp"/>
+                <TextView
+                    android:id="@+id/pendingUiState"
+                    style="@style/PendingUiText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:padding="12dp"
+                    android:text="Loading tasks…"
+                    android:textSize="15sp" />
 
 
-                <androidx.recyclerview.widget.RecyclerView android:id="@+id/pendingUiList" android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false"/>
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/pendingUiList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false" />
 
 
             </LinearLayout>
-        </ScrollView>
+        </androidx.core.widget.NestedScrollView>
 
 
 

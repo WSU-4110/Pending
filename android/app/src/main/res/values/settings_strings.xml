@@ -45,6 +45,6 @@
     <string name="settings_calendar_sync_enable_first">Enable Google Calendar sync before syncing all tasks.</string>
     <string name="settings_calendar_disconnect_button">Disconnect Google Account</string>
     <string name="settings_calendar_disconnect_confirm_title">Disconnect Google Calendar?</string>
-    <string name="settings_calendar_disconnect_confirm_message">Your Google account will be unlinked and future task updates will no longer sync to Google Calendar.</string>
+    <string name="settings_calendar_disconnect_confirm_message">Disconnecting will remove events synced by Pending from this Google Calendar. Other calendar events will not be changed.</string>
     <string name="settings_calendar_disconnect_confirm_action">Disconnect</string>
 </resources>
