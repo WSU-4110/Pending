@@ -22,6 +22,7 @@ import com.pending.model.PendingItem;
 import com.pending.network.SessionManager;
 import com.pending.repository.NetworkCallback;
 import com.pending.repository.PendingRepository;
+import com.pending.settings.AuthorizationSecuritySettingsActivity;
 import com.pending.settings.NotificationPreferences;
 import com.pending.settings.NotificationSettingsActivity;
 import com.pending.settings.PrivacyDataSettingsActivity;
@@ -477,6 +478,9 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.settingsPrivacyDataEntry).setOnClickListener(v ->
                 startActivity(new Intent(this, PrivacyDataSettingsActivity.class)));
+
+        findViewById(R.id.settingsAuthSecurityEntry).setOnClickListener(v ->
+                startActivity(new Intent(this, AuthorizationSecuritySettingsActivity.class)));
 
         findViewById(R.id.logoutButton).setOnClickListener(v -> {
             com.pending.notifications.ReminderScheduler.clearAll(this);

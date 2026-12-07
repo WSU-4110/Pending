@@ -35,8 +35,10 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.DELETE, "/api/auth/account").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/calendar/callback").permitAll()
                         // Permitting api during development, this should be changed to .anyRequest().authenticated()
-                        .requestMatchers("/api/**", "/api/auth/**", "/error").permitAll()
+                        .requestMatchers("/api/auth/**", "/api/auth/**", "/error").permitAll()
+                        .requestMatchers("/api/items/**", "/api/calendar/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
