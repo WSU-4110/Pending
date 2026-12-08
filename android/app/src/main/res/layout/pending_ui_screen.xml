@@ -1,6 +1,7 @@
 <?xml version="1.0" ?>
 <FrameLayout xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/pendingUiRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/pending_wave_canvas">
-    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@android:color/transparent">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@android:color/transparent">
 
 
         <androidx.core.widget.NestedScrollView
@@ -344,23 +345,112 @@
         </androidx.core.widget.NestedScrollView>
 
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="92dp"
+            android:layout_gravity="top"
+            android:background="@color/pastel_white"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:padding="8dp">
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="68dp" android:gravity="center" android:padding="8dp" android:background="@color/pastel_white" android:orientation="horizontal">
-            <LinearLayout android:id="@+id/pendingUiNavPending" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:background="@drawable/pending_ui_badge_sage" android:contentDescription="Pending">
-                <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/pending_ui_ic_home" android:importantForAccessibility="no"/>
-                <TextView android:id="@+id/pendingUiNavLabelPending" style="@style/PendingUiText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Pending" android:textSize="12sp"/>
+            <LinearLayout
+                android:id="@+id/pendingUiNavPending"
+                android:layout_width="0dp"
+                android:layout_height="64dp"
+                android:layout_gravity="top"
+                android:layout_weight="1"
+                android:background="@drawable/pending_ui_badge_sage"
+                android:contentDescription="Pending"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/pending_ui_ic_home" />
+
+                <TextView
+                    android:id="@+id/pendingUiNavLabelPending"
+                    style="@style/PendingUiText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Pending"
+                    android:textSize="12sp" />
             </LinearLayout>
-            <LinearLayout android:id="@+id/pendingUiNavCompleted" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:background="@android:color/transparent" android:contentDescription="Completed">
-                <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/pending_ui_ic_check" android:importantForAccessibility="no"/>
-                <TextView android:id="@+id/pendingUiNavLabelCompleted" style="@style/PendingUiText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Completed" android:textSize="12sp"/>
+
+            <LinearLayout
+                android:id="@+id/pendingUiNavCompleted"
+                android:layout_width="0dp"
+                android:layout_height="64dp"
+                android:layout_gravity="top"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:contentDescription="Completed"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/pending_ui_ic_check" />
+
+                <TextView
+                    android:id="@+id/pendingUiNavLabelCompleted"
+                    style="@style/PendingUiText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Completed"
+                    android:textSize="12sp" />
             </LinearLayout>
-            <LinearLayout android:id="@+id/pendingUiNavSettings" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:background="@android:color/transparent" android:contentDescription="Settings">
-                <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/pending_ui_ic_settings" android:importantForAccessibility="no"/>
-                <TextView android:id="@+id/pendingUiNavLabelSettings" style="@style/PendingUiText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Settings" android:textSize="12sp"/>
+
+            <LinearLayout
+                android:id="@+id/pendingUiNavSettings"
+                android:layout_width="0dp"
+                android:layout_height="64dp"
+                android:layout_gravity="top"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:contentDescription="Settings"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/pending_ui_ic_settings" />
+
+                <TextView
+                    android:id="@+id/pendingUiNavLabelSettings"
+                    style="@style/PendingUiText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Settings"
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
-    <FrameLayout android:layout_width="match_parent" android:layout_height="64dp" android:layout_gravity="bottom" android:layout_marginBottom="68dp">
-        <ImageButton android:id="@+id/pendingUiAdd" android:layout_width="56dp" android:layout_height="56dp" android:layout_gravity="end|center_vertical" android:layout_marginEnd="20dp" android:padding="16dp" android:background="@drawable/pending_ui_fab" app:tint="@color/pastel_ink" android:elevation="4dp" android:src="@drawable/pending_ui_ic_plus" android:contentDescription="Create task"/>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_gravity="bottom"
+        android:layout_marginBottom="92dp">
+
+        <ImageButton
+            android:id="@+id/pendingUiAdd"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="20dp"
+            android:background="@drawable/pending_ui_fab"
+            android:contentDescription="Create task"
+            android:elevation="4dp"
+            android:padding="16dp"
+            android:src="@drawable/pending_ui_ic_plus"
+            app:tint="@color/pastel_ink" />
     </FrameLayout>
 </FrameLayout>

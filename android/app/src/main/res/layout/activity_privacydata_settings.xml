@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/pirvacyDataRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
@@ -17,13 +18,13 @@
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/privacyDataSettingsBack"
-            app:srcCompat="?attr/homeAsUpIndicator"
-            app:tint="@color/notification_settings_text"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/settings_notifications_back"
-            android:src="?attr/homeAsUpIndicator" />
+            android:src="?attr/homeAsUpIndicator"
+            app:srcCompat="?attr/homeAsUpIndicator"
+            app:tint="@color/notification_settings_text" />
 
         <TextView
             android:id="@+id/privacyDataSettingsTitle"
@@ -51,7 +52,7 @@
             android:paddingStart="20dp"
             android:paddingTop="4dp"
             android:paddingEnd="20dp"
-            android:paddingBottom="24dp" >
+            android:paddingBottom="24dp">
 
             <com.google.android.material.card.MaterialCardView
                 style="@style/SettingsCard"

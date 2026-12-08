@@ -1,39 +1,49 @@
 <?xml version="1.0" ?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/settingsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="@drawable/pending_wave_canvas"
-    android:id="@+id/settingsRoot">
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@android:color/transparent"
         android:orientation="vertical"
         android:paddingHorizontal="20dp"
         android:paddingTop="20dp"
-        android:paddingBottom="18dp"
-        android:background="@android:color/transparent">
+        android:paddingBottom="18dp">
+
         <TextView
             android:id="@+id/pageTitle"
+            style="@style/SettingsTitle"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" style="@style/SettingsTitle"
-            android:text="@string/settings_title"
-            android:textSize="26sp"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
             android:fontFamily="sans-serif-medium"
-            android:accessibilityHeading="true"/>
+            android:text="@string/settings_title"
+            android:textSize="26sp" />
+
         <TextView
             android:id="@+id/pageSubtitle"
+            style="@style/SettingsDetail"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" style="@style/SettingsDetail"
-            android:text="@string/settings_subtitle"
-            android:layout_marginTop="6dp"/>
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/settings_subtitle" />
     </LinearLayout>
+
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true"
-        android:clipToPadding="false">
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -41,77 +51,91 @@
             android:paddingHorizontal="20dp"
             android:paddingTop="4dp"
             android:paddingBottom="24dp">
+
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="24dp"
                 app:cardBackgroundColor="@color/settings_mint"
-                app:strokeWidth="0dp"
-                app:cardElevation="0dp">
+                app:cardCornerRadius="24dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
                     android:minHeight="84dp"
                     android:orientation="horizontal"
-                    android:gravity="center_vertical"
                     android:padding="14dp">
+
                     <TextView
                         android:id="@+id/settingsAvatar"
                         android:layout_width="46dp"
                         android:layout_height="46dp"
-                        android:gravity="center"
                         android:background="@drawable/settings_avatar"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
                         android:textColor="@color/settings_ink"
                         android:textSize="16sp"
-                        android:fontFamily="sans-serif-medium"
-                        android:importantForAccessibility="no"
-                        tools:text="MC"/>
+                        tools:text="MC" />
+
                     <LinearLayout
                         android:layout_width="0dp"
-                        android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:layout_marginStart="12dp">
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
                         <TextView
-                            android:id="@+id/settingsProfileName" style="@style/SettingsTitle"
+                            android:id="@+id/settingsProfileName"
+                            style="@style/SettingsTitle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/settings_ink"
                             android:text="@string/settings_profile_fallback"
-                            tools:text="Maya Chen"/>
+                            android:textColor="@color/settings_ink"
+                            tools:text="Maya Chen" />
+
                         <TextView
-                            android:id="@+id/settingsProfileEmail" style="@style/SettingsDetail"
+                            android:id="@+id/settingsProfileEmail"
+                            style="@style/SettingsDetail"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:textColor="@color/settings_muted"
                             android:text="@string/settings_email_fallback"
-                            tools:text="maya.chen@example.com"/>
+                            android:textColor="@color/settings_muted"
+                            tools:text="maya.chen@example.com" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-            <com.google.android.material.card.MaterialCardView style="@style/SettingsCard"
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/SettingsCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp">
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:paddingHorizontal="14dp">
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
+
                         <ImageView
                             android:layout_width="36dp"
                             android:layout_height="36dp"
-                            android:padding="9dp"
                             android:background="@drawable/settings_icon_tile"
+                            android:importantForAccessibility="no"
+                            android:padding="9dp"
                             android:src="@drawable/settings_ic_bell"
-                            app:tint="@color/settings_ink"
-                            android:importantForAccessibility="no"/>
+                            app:tint="@color/settings_ink" />
+
                         <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/settingsNotificationsSwitch"
                             style="@style/NotificationSettingsSwitch"
@@ -122,110 +146,131 @@
                             android:paddingEnd="0dp"
                             android:text="@string/settings_notifications_master"
                             android:textColor="@color/settings_ink"
-                            android:textSize="14sp"/>
+                            android:textSize="14sp" />
                     </LinearLayout>
+
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginStart="48dp"
-                        android:background="@color/pastel_blush"/>
+                        android:background="@color/pastel_blush" />
+
                     <LinearLayout
                         android:id="@+id/settingsNotificationsEntry"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="64dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingVertical="10dp"
                         android:clickable="true"
+                        android:contentDescription="@string/settings_notifications_title"
                         android:focusable="true"
                         android:foreground="?attr/selectableItemBackground"
-                        android:contentDescription="@string/settings_notifications_title">
+                        android:gravity="center_vertical"
+                        android:minHeight="64dp"
+                        android:orientation="horizontal"
+                        android:paddingVertical="10dp">
+
                         <ImageView
                             android:layout_width="36dp"
                             android:layout_height="36dp"
-                            android:padding="9dp"
                             android:background="@drawable/settings_icon_tile"
+                            android:importantForAccessibility="no"
+                            android:padding="9dp"
                             android:src="@drawable/settings_ic_bell"
-                            app:tint="@color/settings_ink"
-                            android:importantForAccessibility="no"/>
+                            app:tint="@color/settings_ink" />
+
                         <LinearLayout
                             android:layout_width="0dp"
-                            android:layout_weight="1"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:importantForAccessibility="noHideDescendants"
                             android:layout_marginStart="12dp"
-                            android:layout_marginEnd="8dp">
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:importantForAccessibility="noHideDescendants"
+                            android:orientation="vertical">
+
                             <TextView
+                                style="@style/SettingsTitle"
                                 android:layout_width="match_parent"
-                                android:layout_height="wrap_content" style="@style/SettingsTitle"
+                                android:layout_height="wrap_content"
                                 android:text="@string/settings_notifications_title"
-                                android:textColor="@color/settings_ink"/>
+                                android:textColor="@color/settings_ink" />
+
                             <TextView
+                                style="@style/SettingsDetail"
                                 android:layout_width="match_parent"
-                                android:layout_height="wrap_content" style="@style/SettingsDetail"
-                                android:text="@string/settings_notifications_entry_detail"
-                                android:layout_marginTop="3dp"/>
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="@string/settings_notifications_entry_detail" />
                         </LinearLayout>
+
                         <ImageView
                             android:layout_width="16dp"
                             android:layout_height="24dp"
+                            android:importantForAccessibility="no"
                             android:src="@drawable/settings_ic_chevron"
-                            app:tint="@color/settings_muted"
-                            android:importantForAccessibility="no"/>
+                            app:tint="@color/settings_muted" />
                     </LinearLayout>
+
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginStart="48dp"
-                        android:background="@color/pastel_blush"/>
+                        android:background="@color/pastel_blush" />
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="64dp"
                         android:gravity="center_vertical"
+                        android:minHeight="64dp"
                         android:orientation="horizontal"
                         android:paddingVertical="10dp">
+
                         <ImageView
                             android:layout_width="36dp"
                             android:layout_height="36dp"
-                            android:padding="9dp"
                             android:background="@drawable/settings_icon_tile_pink"
+                            android:importantForAccessibility="no"
+                            android:padding="9dp"
                             android:src="@drawable/settings_ic_moon"
-                            app:tint="@color/settings_ink"
-                            android:importantForAccessibility="no"/>
+                            app:tint="@color/settings_ink" />
+
                         <LinearLayout
                             android:layout_width="0dp"
-                            android:layout_weight="1"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
                             android:layout_marginStart="12dp"
-                            android:layout_marginEnd="8dp">
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
                             <TextView
+                                style="@style/SettingsTitle"
                                 android:layout_width="match_parent"
-                                android:layout_height="wrap_content" style="@style/SettingsTitle"
+                                android:layout_height="wrap_content"
                                 android:text="@string/settings_appearance"
-                                android:textColor="@color/settings_ink"/>
+                                android:textColor="@color/settings_ink" />
+
                             <TextView
+                                style="@style/SettingsDetail"
                                 android:layout_width="match_parent"
-                                android:layout_height="wrap_content" style="@style/SettingsDetail"
-                                android:text="@string/settings_appearance_detail"
-                                android:layout_marginTop="3dp"/>
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="@string/settings_appearance_detail" />
                         </LinearLayout>
+
                         <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/settingsDarkTheme"
-                            android:saveEnabled="false"
                             android:layout_width="wrap_content"
                             android:layout_height="48dp"
-                            android:contentDescription="@string/settings_appearance_detail"/>
+                            android:contentDescription="@string/settings_appearance_detail"
+                            android:saveEnabled="false" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-            <com.google.android.material.card.MaterialCardView style="@style/SettingsCard"
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/SettingsCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp">
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -237,7 +282,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:clickable="true"
-                        android:enabled="false"
+                        android:focusable="true"
                         android:gravity="center_vertical"
                         android:minHeight="64dp"
                         android:orientation="horizontal"
@@ -282,106 +327,116 @@
                             android:src="@drawable/settings_ic_chevron"
                             app:tint="@color/settings_muted" />
                     </LinearLayout>
+
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginStart="48dp"
-                        android:background="@color/pastel_blush"/>
+                        android:background="@color/pastel_blush" />
+
                     <LinearLayout
                         android:id="@+id/settingsAuthSecurityEntry"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="64dp"
+                        android:enabled="false"
                         android:gravity="center_vertical"
+                        android:minHeight="64dp"
                         android:orientation="horizontal"
-                        android:paddingVertical="10dp"
-                        android:enabled="false">
+                        android:paddingVertical="10dp">
+
                         <ImageView
                             android:layout_width="36dp"
                             android:layout_height="36dp"
-                            android:padding="9dp"
                             android:background="@drawable/settings_icon_tile"
+                            android:importantForAccessibility="no"
+                            android:padding="9dp"
                             android:src="@drawable/settings_ic_key"
-                            app:tint="@color/settings_ink"
-                            android:importantForAccessibility="no"/>
+                            app:tint="@color/settings_ink" />
+
                         <LinearLayout
                             android:layout_width="0dp"
-                            android:layout_weight="1"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
                             android:layout_marginStart="12dp"
-                            android:layout_marginEnd="8dp">
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
                             <TextView
+                                style="@style/SettingsTitle"
                                 android:layout_width="match_parent"
-                                android:layout_height="wrap_content" style="@style/SettingsTitle"
+                                android:layout_height="wrap_content"
                                 android:text="@string/settings_security"
-                                android:textColor="@color/settings_ink"/>
+                                android:textColor="@color/settings_ink" />
+
                             <TextView
+                                style="@style/SettingsDetail"
                                 android:layout_width="match_parent"
-                                android:layout_height="wrap_content" style="@style/SettingsDetail"
-                                android:text="@string/settings_security_detail"
-                                android:layout_marginTop="3dp"/>
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="@string/settings_security_detail" />
                         </LinearLayout>
+
                         <ImageView
                             android:layout_width="16dp"
                             android:layout_height="24dp"
+                            android:importantForAccessibility="no"
                             android:src="@drawable/settings_ic_chevron"
-                            app:tint="@color/settings_muted"
-                            android:importantForAccessibility="no"/>
+                            app:tint="@color/settings_muted" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" style="@style/SettingsDetail"
-                android:text="@string/settings_unavailable"
-                android:textSize="11sp"
-                android:layout_marginTop="12dp"
-                android:gravity="center"/>
+        
+
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/logoutButton" style="@style/Widget.Material3.Button"
+                android:id="@+id/logoutButton"
+                style="@style/Widget.Material3.Button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
                 android:layout_marginTop="8dp"
+                android:minHeight="48dp"
                 android:text="@string/settings_logout"
+                android:textAllCaps="false"
                 android:textColor="@color/settings_ink"
                 app:backgroundTint="@color/pastel_blush"
-                app:cornerRadius="28dp"
-                android:textAllCaps="false"/>
+                app:cornerRadius="28dp" />
+
             <TextView
-                android:id="@+id/settingsVersion" style="@style/SettingsDetail"
+                android:id="@+id/settingsVersion"
+                style="@style/SettingsDetail"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
                 android:layout_marginTop="4dp"
-                tools:text="Pending 1.0"/>
+                android:gravity="center"
+                tools:text="Pending 1.0" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
         android:layout_marginBottom="12dp"
-        app:cardCornerRadius="28dp"
+        android:layout_weight="0"
         app:cardBackgroundColor="@color/settings_white"
-        app:strokeWidth="0dp"
-        app:cardElevation="0dp">
+        app:cardCornerRadius="28dp"
+        app:cardElevation="0dp"
+        app:strokeWidth="0dp">
+
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/bottomNavigation"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="72dp"
             android:background="@android:color/transparent"
+            android:minHeight="72dp"
             app:elevation="0dp"
-            app:menu="@menu/settings_bottom_nav"
-            app:labelVisibilityMode="labeled"
+            app:itemBackground="@drawable/settings_nav_item_background"
             app:itemIconSize="22dp"
             app:itemIconTint="@color/settings_nav_tint"
-            app:itemTextColor="@color/settings_nav_tint"
             app:itemTextAppearanceActive="@style/SettingsNavLabel"
             app:itemTextAppearanceInactive="@style/SettingsNavLabel"
-            app:itemBackground="@drawable/settings_nav_item_background"/>
+            app:itemTextColor="@color/settings_nav_tint"
+            app:labelVisibilityMode="labeled"
+            app:menu="@menu/settings_bottom_nav" />
     </com.google.android.material.card.MaterialCardView>
 </LinearLayout>
