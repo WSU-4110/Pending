@@ -3,7 +3,7 @@
     <!-- Applied only to the existing Welcome and Login roots. -->
     <style name="ThemeOverlay.PendingAuth" parent="ThemeOverlay.Material3">
         <item name="colorPrimary">@color/auth_deep</item>
-        <item name="colorOnPrimary">@color/auth_white</item>
+        <item name="colorOnPrimary">@color/on_primary</item>
         <item name="colorSecondary">@color/auth_sage</item>
         <item name="colorSurface">@color/auth_background</item>
         <item name="colorOnSurface">@color/auth_ink</item>

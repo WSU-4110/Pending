@@ -4,7 +4,15 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
+        android:name=".PendingApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -15,7 +23,31 @@
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.Pending">
 
+        <activity
+            android:name=".settings.AuthorizationSecuritySettingsActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="pending"
+                    android:host="calendar-callback" />
+            </intent-filter>
+        </activity>
+
         <activity android:name=".ui.PendingDetailsActivity" android:exported="false" />
+
+        <activity
+            android:name=".settings.NotificationSettingsActivity"
+            android:exported="false"
+            android:label="@string/settings_notifications_title"
+            android:theme="@style/Theme.Pending.NotificationSettings" />
+
+        <activity android:name=".settings.PrivacyDataSettingsActivity"
+            android:exported="false"
+            android:label="@string/PrivacyData"/>
 
         <activity
             android:name=".TaskDetailsActivity"
@@ -34,6 +66,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".notifications.ReminderBroadcastReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

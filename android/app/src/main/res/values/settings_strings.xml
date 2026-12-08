@@ -2,19 +2,27 @@
 <resources>
     <string name="settings_title">Account &amp; preferences</string>
     <string name="settings_subtitle">Manage Pending your way</string>
-    <string name="settings_notifications">Notifications</string>
-    <string name="settings_notifications_detail">Not available yet</string>
-    <string name="settings_reminders">Reminder defaults</string>
-    <string name="settings_reminders_detail">Default reminder timing</string>
+    <string name="settings_notifications_master">Notifications</string>
+    <string name="settings_notifications_title">Notifications Settings</string>
+    <string name="settings_notifications_entry_detail">Icon style, sound, vibration, and email</string>
+    <string name="settings_notifications_back">Back to account and preferences</string>
+    <string name="settings_notifications_icon_style">Icon Style</string>
+    <string name="settings_notifications_icon_small">Small</string>
+    <string name="settings_notifications_icon_large">Large</string>
+    <string name="settings_notifications_sound">Sound</string>
+    <string name="settings_notifications_vibration">Vibration</string>
+    <string name="settings_notifications_email">Email Notifications</string>
+    <string name="settings_notifications_email_detail">When enabled, app notifications will also be sent to your email.</string>
+    <string name="settings_notifications_sign_in">Sign in again to manage notifications for your account.</string>
     <string name="settings_appearance">Appearance</string>
-    <string name="settings_appearance_detail">Theme preferences</string>
+    <string name="settings_appearance_detail">Dark mode</string>
     <string name="settings_privacy">Privacy &amp; data</string>
     <string name="settings_privacy_detail">Storage and export controls</string>
     <string name="settings_security">Authorization &amp; security</string>
     <string name="settings_security_detail">Password and active sessions</string>
     <string name="settings_delete">Delete account</string>
     <string name="settings_delete_detail">Permanently remove account and data</string>
-    <string name="settings_unavailable">Preferences and account deletion are not implemented yet.</string>
+    <string name="settings_unavailable">Privacy, security, and account deletion are not available yet.</string>
     <string name="settings_logout">Log out</string>
     <string name="settings_profile_fallback">Your account</string>
     <string name="settings_email_fallback">No email available</string>
@@ -23,4 +31,20 @@
     <string name="settings_nav_pending">Pending</string>
     <string name="settings_nav_completed">Completed</string>
     <string name="settings_nav_settings">Settings</string>
+
+    <string name="settings_auth_security_title">Authorization &amp; security</string>
+    <string name="settings_auth_security_sign_in">Please sign in to manage connected accounts.</string>
+    <string name="settings_calendar_section_title">Google Calendar</string>
+    <string name="settings_calendar_not_connected">Not connected</string>
+    <string name="settings_calendar_connected_as">Connected as %1$s</string>
+    <string name="settings_calendar_connect_button">Connect Google Calendar</string>
+    <string name="settings_calendar_sync_title">Sync with Google Calendar</string>
+    <string name="settings_calendar_sync_subtitle">Automatically sync tasks using Expected Response Date</string>
+    <string name="settings_calendar_sync_all_button">Sync All Tasks</string>
+    <string name="settings_calendar_sync_all_warning">Syncing all tasks will also sync previously resolved tasks to your Google Calendar.</string>
+    <string name="settings_calendar_sync_enable_first">Enable Google Calendar sync before syncing all tasks.</string>
+    <string name="settings_calendar_disconnect_button">Disconnect Google Account</string>
+    <string name="settings_calendar_disconnect_confirm_title">Disconnect Google Calendar?</string>
+    <string name="settings_calendar_disconnect_confirm_message">Disconnecting will remove events synced by Pending from this Google Calendar. Other calendar events will not be changed.</string>
+    <string name="settings_calendar_disconnect_confirm_action">Disconnect</string>
 </resources>
