@@ -4,6 +4,7 @@ import com.pending.model.PendingItem;
 import com.pending.repository.PendingItemRepository;
 
 import com.pending.repository.ReminderRepository;
+import com.pending.service.GoogleCalendarService;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -21,10 +22,14 @@ public class PendingController {
 
     private final PendingItemRepository pendingItemRepository;
     private final ReminderRepository reminderRepository;
+    private final GoogleCalendarService googleCalendarService;
 
-    public PendingController(PendingItemRepository pendingItemRepository, ReminderRepository reminderRepository) {
+    public PendingController(PendingItemRepository pendingItemRepository,
+                             ReminderRepository reminderRepository,
+                             GoogleCalendarService googleCalendarService) {
         this.pendingItemRepository = pendingItemRepository;
         this.reminderRepository = reminderRepository;
+        this.googleCalendarService = googleCalendarService;
     }
 
     // Retrieves all pending tasks that belong to the authenticated user
@@ -58,6 +63,7 @@ public class PendingController {
         item.setCategory(item.getCategory());
         item.setResolvedAt(item.getStatus() >= 3 ? item.getUpdatedAt() : null);
         PendingItem savedItem = pendingItemRepository.save(item);
+        googleCalendarService.syncTaskAsync(savedItem.getId(), userId);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedItem);
     }
 
@@ -93,7 +99,9 @@ public class PendingController {
                         item.setResolvedAt(null);
                     }
 
-                    return ResponseEntity.ok(pendingItemRepository.save(item));
+                    PendingItem savedItem = pendingItemRepository.save(item);
+                    googleCalendarService.syncTaskAsync(savedItem.getId(), userId);
+                    return ResponseEntity.ok(savedItem);
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -109,6 +117,7 @@ public class PendingController {
                     item.setDeletedAt(OffsetDateTime.now());
                     pendingItemRepository.save(item);
                     reminderRepository.deleteByTaskId(id);
+                    googleCalendarService.deleteTaskEventAsync(item.getId(), userId);
                     return ResponseEntity.ok("Pending item marked for deletion");
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());

@@ -31,4 +31,22 @@
     <string name="settings_nav_pending">Pending</string>
     <string name="settings_nav_completed">Completed</string>
     <string name="settings_nav_settings">Settings</string>
+
+    <string name="settings_auth_security_title">Authorization &amp; security</string>
+    <string name="settings_auth_security_sign_in">Please sign in to manage connected accounts.</string>
+    <string name="settings_calendar_section_title">Google Calendar</string>
+    <string name="settings_calendar_not_connected">Not connected</string>
+    <string name="settings_calendar_connected">Connected</string>
+    <string name="settings_calendar_browser_unavailable">Open a web browser to link Google Calendar.</string>
+    <string name="settings_calendar_connected_as">Connected as %1$s</string>
+    <string name="settings_calendar_connect_button">Link to Google Calendar</string>
+    <string name="settings_calendar_sync_title">Sync with Google Calendar</string>
+    <string name="settings_calendar_sync_subtitle">Automatically sync tasks using Expected Response Date</string>
+    <string name="settings_calendar_sync_all_button">Sync All Tasks</string>
+    <string name="settings_calendar_sync_all_warning">Syncing all tasks will also sync previously resolved tasks to your Google Calendar.</string>
+    <string name="settings_calendar_sync_enable_first">Enable Google Calendar sync before syncing all tasks.</string>
+    <string name="settings_calendar_disconnect_button">Unlink from Google Calendar</string>
+    <string name="settings_calendar_disconnect_confirm_title">Unlink from Google Calendar?</string>
+    <string name="settings_calendar_disconnect_confirm_message">Unlinking will remove events synced by Pending from this Google Calendar. Other calendar events will not be changed.</string>
+    <string name="settings_calendar_disconnect_confirm_action">Unlink</string>
 </resources>
