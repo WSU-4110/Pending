@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pending Admin — Dashboard</title>
+    <link rel="stylesheet" href="/admin/styles.css" />
+</head>
+<body data-page="dashboard">
+<header class="topbar">
+    <div class="brand">Pending <span>Admin Panel</span></div>
+    <nav class="nav">
+        <a href="/admin" class="active">Dashboard</a>
+        <a href="/admin/users">Users</a>
+        <button id="logoutBtn" type="button">Log Out</button>
+    </nav>
+</header>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>System Dashboard</h1>
+            <p class="subtitle">Live user, task, category, and uptime overview</p>
+        </div>
+        <button id="refreshBtn" class="btn btn-secondary" type="button">Refresh</button>
+    </div>
+
+    <div id="statusMessage" class="alert hidden"></div>
+
+    <section class="grid">
+        <div class="card">
+            <div class="stat-label">Total Users</div>
+            <div id="totalUsers" class="stat-value">—</div>
+            <div id="softDeletedUsers" class="stat-sub"></div>
+        </div>
+
+        <div class="card">
+            <div class="stat-label">Verified Users</div>
+            <div id="verifiedUsers" class="stat-value">—</div>
+            <div id="verifiedPercent" class="stat-sub"></div>
+        </div>
+
+        <div class="card">
+            <div class="stat-label">Total Active Tasks</div>
+            <div id="totalTasks" class="stat-value">—</div>
+            <div id="taskBreakdown" class="stat-sub"></div>
+        </div>
+
+        <div class="card">
+            <div class="stat-label">Server Uptime</div>
+            <div id="serverUptime" class="stat-value" style="font-size: 1.45rem">—</div>
+            <div id="serverStartedAt" class="stat-sub"></div>
+        </div>
+    </section>
+
+    <section class="card" style="margin-bottom: 24px">
+        <h2 class="section-title">Pending vs. Completed Task Ratio</h2>
+        <div id="ratioSummary" style="font-size: 1.1rem; font-weight: 600">—</div>
+        <div class="ratio-bar">
+            <div id="pendingBar" class="ratio-pending" style="width: 0%"></div>
+            <div id="completedBar" class="ratio-completed" style="width: 0%"></div>
+        </div>
+        <div class="subtitle" id="ratioLegend"></div>
+    </section>
+
+    <section class="card">
+        <h2 class="section-title">Tasks by Category (%)</h2>
+        <div id="categoryList">
+            <p class="subtitle">Loading category breakdown...</p>
+        </div>
+    </section>
+</main>
+
+<div id="loginModal" class="modal-backdrop hidden">
+    <form id="loginForm" class="modal">
+        <h2>Admin Sign In</h2>
+        <p>Enter your admin credentials to access the Pending panel.</p>
+        <div id="loginError" class="alert alert-error hidden"></div>
+        <div class="field">
+            <label for="adminUsername">Username</label>
+            <input id="adminUsername" class="input" type="text" required autocomplete="username" />
+        </div>
+        <div class="field">
+            <label for="adminPassword">Password</label>
+            <input id="adminPassword" class="input" type="password" required autocomplete="current-password" />
+        </div>
+        <button class="btn btn-primary" style="width: 100%" type="submit">Sign In</button>
+    </form>
+</div>
+
+<script src="/admin/admin.js"></script>
+</body>
+</html>
