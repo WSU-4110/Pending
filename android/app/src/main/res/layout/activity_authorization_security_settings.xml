@@ -107,11 +107,11 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Connect Button (visible when NOT connected) -->
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/connectGoogleCalendarButton"
+                        android:id="@+id/googleCalendarLinkButton"
                         android:layout_width="match_parent"
-                        android:layout_height="52dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="52dp"
                         android:layout_marginTop="16dp"
                         android:text="@string/settings_calendar_connect_button"
                         android:textAllCaps="false"
@@ -159,7 +159,7 @@
                             app:trackTint="@color/notification_switch_track" />
                     </LinearLayout>
 
-                    <!-- Connected-Only Actions: Sync All + Warning, then Disconnect -->
+                    <!-- Connected-only sync action -->
                     <LinearLayout
                         android:id="@+id/googleCalendarConnectedActions"
                         android:layout_width="match_parent"
@@ -187,18 +187,6 @@
                             android:text="@string/settings_calendar_sync_all_warning"
                             android:textColor="?android:attr/textColorSecondary"
                             android:textSize="12sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/disconnectGoogleCalendarButton"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:layout_marginTop="16dp"
-                            android:text="@string/settings_calendar_disconnect_button"
-                            android:textAllCaps="false"
-                            android:textColor="#C62828"
-                            app:cornerRadius="14dp"
-                            app:strokeColor="#C62828" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

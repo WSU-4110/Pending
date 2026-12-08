@@ -1,6 +1,7 @@
 <resources>
-    <string name="verification_code_hint">6-digit code</string>
-    <string name="verification_resend">Resend code</string>
-    <string name="verification_mail_description">Email verification</string>
+    <string name="verification_code_label">Verification code</string>
+    <string name="verification_code_invalid">Enter all six digits to verify your email.</string>
+    <string name="verification_verify">Verify Email</string>
+    <string name="verification_resend">Resend Code</string>
     <string name="verification_back">Back to welcome</string>
 </resources>

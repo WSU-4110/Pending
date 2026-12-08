@@ -4,8 +4,12 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
 
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.View;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -14,6 +18,10 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.pending.model.AppPreferences;
@@ -26,6 +34,8 @@ import com.pending.settings.AuthorizationSecuritySettingsActivity;
 import com.pending.settings.NotificationPreferences;
 import com.pending.settings.NotificationSettingsActivity;
 import com.pending.settings.PrivacyDataSettingsActivity;
+import com.pending.ui.VerificationCodeInput;
+import com.pending.ui.VerificationScrollView;
 
 import java.util.Locale;
 
@@ -598,14 +608,19 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showVerifyEmailScreen(String email) {
+        WindowInsetsControllerCompat insetsController =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        insetsController.hide(WindowInsetsCompat.Type.ime());
         setContentView(R.layout.verify_email);
 
         // Resize only this screen above the keyboard, then restore the shared Activity window.
-        final int previousSoftInputMode = getWindow().getAttributes().softInputMode;
+        int previousSoftInputMode = getWindow().getAttributes().softInputMode;
         getWindow().setSoftInputMode((previousSoftInputMode
-                & ~android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)
-                | android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        findViewById(R.id.verificationScroll).addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                & ~WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)
+                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        VerificationScrollView scroll = findViewById(R.id.verificationScroll);
+        scroll.requestFocus();
+        scroll.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View view) { }
 
@@ -617,44 +632,61 @@ public class MainActivity extends AppCompatActivity {
         });
 
         TextView recipient = findViewById(R.id.userEmailText);
-        if (recipient != null) recipient.setText(email);
-
-        EditText codeInput = findViewById(R.id.editInboxCodeNumberSigned);
+        recipient.setText(email);
+        ViewCompat.setAccessibilityHeading(findViewById(R.id.checkInboxHeaderText), true);
+        TextView validation = findViewById(R.id.verificationError);
+        VerificationCodeInput codeInput = findViewById(R.id.editInboxCodeNumberSigned);
         Button verifyButton = findViewById(R.id.confirmEmailVerificationButton);
         Button resendButton = findViewById(R.id.resendCodeText);
-        ImageButton backButton = findViewById(R.id.backButtonLogin);
 
-        if (backButton != null) {
-            backButton.setOnClickListener(v -> showLandingScreen());
-        }
+        findViewById(R.id.backButtonLogin).setOnClickListener(v -> {
+            insetsController.hide(WindowInsetsCompat.Type.ime());
+            showLandingScreen();
+        });
 
-        if (verifyButton != null) {
-            verifyButton.setOnClickListener(v -> {
-                String code = codeInput != null ? codeInput.getText().toString().trim() : "";
+        codeInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) { }
 
-                if(TextUtils.isEmpty(code)) {
-                    Toast.makeText(MainActivity.this, "Please enter the 6-digit code", Toast.LENGTH_SHORT).show();
-                    return;
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) { }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+                validation.setVisibility(View.GONE);
+            }
+        });
+
+        codeInput.setOnEditorActionListener((view, action, event) -> {
+            if (action != EditorInfo.IME_ACTION_DONE) return false;
+            verifyButton.performClick();
+            return true;
+        });
+
+        verifyButton.setOnClickListener(v -> {
+            if (!codeInput.hasCompleteCode()) {
+                validation.setVisibility(View.VISIBLE);
+                scroll.revealAfterLayout(validation);
+                return;
+            }
+
+            repository.verifyEmail(email, codeInput.getText().toString(), new NetworkCallback<AuthResponse>() {
+                @Override
+                public void onSuccess(AuthResponse result) {
+                    syncPreferencesFromServer();
+                    insetsController.hide(WindowInsetsCompat.Type.ime());
+                    Toast.makeText(MainActivity.this, "Email verified successfully!", Toast.LENGTH_SHORT).show();
+                    showDashboardScreen();
                 }
 
-                repository.verifyEmail(email, code, new NetworkCallback<AuthResponse>() {
-                    @Override
-                    public void onSuccess(AuthResponse result) {
-                        syncPreferencesFromServer();
-                        Toast.makeText(MainActivity.this, "Email verified successfully!", Toast.LENGTH_SHORT).show();
-                        showDashboardScreen();
-                    }
-
-                    @Override
-                    public void onError(String errorMessage) {
-                        Toast.makeText(MainActivity.this, errorMessage, Toast.LENGTH_LONG).show();
-                    }
-                });
+                @Override
+                public void onError(String errorMessage) {
+                    Toast.makeText(MainActivity.this, errorMessage, Toast.LENGTH_LONG).show();
+                }
             });
-        }
+        });
 
-        if (resendButton != null) {
-            resendButton.setOnClickListener(v -> {
+        resendButton.setOnClickListener(v ->
                 repository.resendVerification(email, new NetworkCallback<String>() {
                     @Override
                     public void onSuccess(String result) {
@@ -665,9 +697,7 @@ public class MainActivity extends AppCompatActivity {
                     public void onError(String errorMessage) {
                         Toast.makeText(MainActivity.this, errorMessage, Toast.LENGTH_LONG).show();
                     }
-                });
-            });
-        }
+                }));
     }
 
     private void syncPreferencesFromServer() {
