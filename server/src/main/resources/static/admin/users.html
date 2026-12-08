@@ -1,130 +1,136 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pending Admin — Users</title>
-    <link rel="stylesheet" href="/admin/styles.css" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pending Admin · Users</title>
+    <link rel="stylesheet" href="/admin/styles.css">
+    <script src="/admin/admin.js" defer></script>
 </head>
 <body data-page="users">
-<header class="topbar">
-    <div class="brand">Pending <span>Admin Panel</span></div>
-    <nav class="nav">
-        <a href="/admin">Dashboard</a>
-        <a href="/admin/users" class="active">Users</a>
-        <button id="logoutBtn" type="button">Log Out</button>
-    </nav>
-</header>
-
-<main class="container">
-    <div class="page-header">
-        <div>
-            <h1>User Lookup &amp; Management</h1>
-            <p class="subtitle">
-                Search non-sensitive account metrics by email and manage soft-deletion status
-            </p>
+<main id="signInView" class="sign-in" hidden>
+    <div class="sign-in-card">
+        <div class="sign-in-brand">
+            <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i></span><span><strong>Pending</strong><small>Admin panel</small></span></div>
+            <div class="brand-art" aria-hidden="true"><span class="brand-mark" aria-hidden="true"><i></i></span></div>
         </div>
-    </div>
-
-    <form id="userSearchForm" class="search-form">
-        <input
-                id="emailInput"
-                class="input"
-                type="email"
-                placeholder="Enter user email (e.g., user@wayne.edu)"
-                required
-        />
-        <button class="btn btn-primary" type="submit">Search User</button>
-    </form>
-
-    <div id="statusMessage" class="alert hidden"></div>
-
-    <section id="userCard" class="card hidden">
-        <div
-                style="
-                        display: flex;
-                        justify-content: space-between;
-                        align-items: center;
-                        flex-wrap: wrap;
-                        gap: 10px;
-                    "
-        >
-            <div>
-                <h2 id="userEmail" style="color: var(--primary-dark)">—</h2>
-                <p id="userName" class="subtitle"></p>
-            </div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap">
-                <span id="verifiedBadge" class="badge"></span>
-                <span id="accountStatusBadge" class="badge"></span>
-            </div>
-        </div>
-
-        <div class="detail-grid">
-            <div class="detail-item">
-                <div class="label">Account Creation Date</div>
-                <div id="userCreatedAt" class="val">—</div>
-            </div>
-            <div class="detail-item">
-                <div class="label">Last Usage (Last Task Update)</div>
-                <div id="userLastUsage" class="val">—</div>
-            </div>
-            <div class="detail-item">
-                <div class="label">Total Tasks</div>
-                <div id="userTotalTasks" class="val">—</div>
-            </div>
-            <div class="detail-item">
-                <div class="label">Completed Tasks</div>
-                <div id="userCompletedTasks" class="val">—</div>
-            </div>
-            <div class="detail-item">
-                <div class="label">Pending Tasks</div>
-                <div id="userPendingTasks" class="val">—</div>
-            </div>
-            <div class="detail-item">
-                <div class="label">Completed / Pending Ratio</div>
-                <div id="userRatio" class="val">—</div>
-            </div>
-            <div class="detail-item">
-                <div class="label">Google Calendar Connected</div>
-                <div id="userGoogleStatus" class="val">—</div>
-            </div>
-            <div class="detail-item">
-                <div class="label">Connected Google Email</div>
-                <div id="userGoogleEmail" class="val">—</div>
-            </div>
-        </div>
-
-        <div class="actions-bar">
-            <div id="deletedInfo" class="subtitle"></div>
-            <div>
-                <button id="softDeleteBtn" class="btn btn-danger hidden" type="button">
-                    Soft-Delete Account
-                </button>
-                <button id="reactivateBtn" class="btn btn-primary hidden" type="button">
-                    Reactivate Account
-                </button>
-            </div>
-        </div>
-    </section>
-</main>
-
-<div id="loginModal" class="modal-backdrop hidden">
-    <form id="loginForm" class="modal">
-        <h2>Admin Sign In</h2>
-        <p>Enter your admin credentials to access the Pending panel.</p>
-        <div id="loginError" class="alert alert-error hidden"></div>
-        <div class="field">
+        <form id="loginForm" class="sign-in-form" aria-labelledby="loginTitle">
+            <h1 id="loginTitle">Admin sign in</h1>
+            <p>Sign in with your Pending administrator account.</p>
+            <p id="loginError" class="notice notice-error" role="alert" hidden></p>
             <label for="adminUsername">Username</label>
-            <input id="adminUsername" class="input" type="text" required autocomplete="username" />
-        </div>
-        <div class="field">
+            <input id="adminUsername" name="username" type="text" autocomplete="username" required>
             <label for="adminPassword">Password</label>
-            <input id="adminPassword" class="input" type="password" required autocomplete="current-password" />
-        </div>
-        <button class="btn btn-primary" style="width: 100%" type="submit">Sign In</button>
-    </form>
+            <div class="password-field">
+                <input id="adminPassword" name="password" type="password" autocomplete="current-password" required>
+                <button id="passwordToggle" class="icon-button" type="button" aria-label="Show password" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+            </div>
+            <button id="signInBtn" class="button button-primary" type="submit">Sign in</button>
+        </form>
+    </div>
+</main>
+<div id="adminView" class="admin-layout" hidden>
+    <aside class="sidebar">
+        <a class="brand sidebar-brand" href="/admin" aria-label="Pending Admin home"><span class="brand-mark" aria-hidden="true"><i></i></span><span><strong>Pending</strong><small>Admin panel</small></span></a>
+        <nav class="navigation" aria-label="Admin">
+            <a href="/admin"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
+            <a href="/admin/users" aria-current="page"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/></svg>Users</a>
+        </nav>
+        <button id="logoutBtn" class="logout-button" type="button"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-8h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7"/></svg>Sign out</button>
+    </aside>
+    <main class="workspace" aria-labelledby="pageTitle">
+        <header class="page-heading">
+            <div>
+                <h1 id="pageTitle" tabindex="-1">Users</h1>
+                <p>Find an account, review its activity, or update its access.</p>
+            </div>
+        </header>
+        <div id="statusMessage" class="notice" role="status" hidden></div>
+        <section class="panel user-panel" aria-labelledby="lookupTitle">
+            <h2 id="lookupTitle">Account lookup</h2>
+            <form id="userSearchForm" class="search-form" role="search" aria-label="Find a user">
+                <label for="emailInput">Email address</label>
+                <div class="search-controls">
+                    <div class="search-input">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+                        <input id="emailInput" name="email" type="email" placeholder="name@example.com" required>
+                    </div>
+                    <button id="searchBtn" class="button button-primary" type="submit">Search</button>
+                </div>
+            </form>
+            <div id="searchResults" aria-busy="false">
+                <p id="searchEmpty" class="search-empty">Enter the full email address to find an account.</p>
+                <table id="userTable" class="user-table" aria-label="User search result" role="table" hidden>
+                    <thead role="rowgroup"><tr role="row">
+                        <th scope="col" role="columnheader">User</th>
+                        <th scope="col" role="columnheader">Account status</th>
+                        <th scope="col" role="columnheader">Google Calendar</th>
+                    </tr></thead>
+                    <tbody role="rowgroup"><tr role="row">
+                        <td role="cell">
+                            <div class="user-identity">
+                                <span id="userInitials" class="user-avatar" aria-hidden="true"></span>
+                                <div><strong id="userName"></strong><span id="userEmail" class="secondary-text"></span></div>
+                            </div>
+                        </td>
+                        <td role="cell">
+                            <span class="mobile-label" aria-hidden="true">Account status</span>
+                            <span id="accountStatusBadge" class="badge"></span>
+                            <span id="verifiedBadge" class="secondary-text"></span>
+                        </td>
+                        <td role="cell">
+                            <span class="mobile-label" aria-hidden="true">Google Calendar</span>
+                            <span id="userGoogleStatus" class="badge"></span>
+                            <span id="userGoogleSync" class="secondary-text"></span>
+                        </td>
+                    </tr></tbody>
+                </table>
+            </div>
+        </section>
+        <section id="userDetails" class="panel user-details" aria-labelledby="detailsTitle" hidden>
+            <div class="details-heading">
+                <h2 id="detailsTitle">Account details</h2>
+                <p id="userId"></p>
+            </div>
+            <div class="detail-groups">
+                <section>
+                    <h3>Profile &amp; connection</h3>
+                    <dl class="detail-list">
+                        <div><dt>Account created</dt><dd id="userCreatedAt"></dd></div>
+                        <div><dt>Last task update</dt><dd id="userLastUsage"></dd></div>
+                        <div class="full-width-mobile"><dt>Linked Google email</dt><dd id="userGoogleEmail"></dd></div>
+                    </dl>
+                </section>
+                <section>
+                    <h3>Task activity</h3>
+                    <dl class="detail-list">
+                        <div><dt>Total active tasks</dt><dd id="userTotalTasks"></dd></div>
+                        <div><dt>Completed</dt><dd id="userCompletedTasks"></dd></div>
+                        <div><dt>Pending</dt><dd id="userPendingTasks"></dd></div>
+                        <div><dt>Completed to pending</dt><dd id="userRatio"></dd></div>
+                    </dl>
+                </section>
+            </div>
+            <div class="account-access">
+                <p id="accountNotice" class="notice" role="status" hidden></p>
+                <div><h3>Account access</h3><p id="deletedInfo"></p></div>
+                <button id="accountActionBtn" class="button button-danger-outline" type="button">Soft-delete account</button>
+            </div>
+        </section>
+    </main>
 </div>
+<p id="announcement" class="sr-only" role="status"></p>
 
-<script src="/admin/admin.js"></script>
+<dialog id="accountDialog" class="confirmation" aria-labelledby="dialogTitle" aria-describedby="dialogDescription">
+    <form id="accountActionForm">
+        <h2 id="dialogTitle"></h2>
+        <p id="dialogDescription"></p>
+        <p id="dialogError" class="notice notice-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+            <button id="cancelActionBtn" class="button button-secondary" type="button" autofocus>Cancel</button>
+            <button id="confirmActionBtn" class="button" type="submit"></button>
+        </div>
+    </form>
+</dialog>
 </body>
 </html>

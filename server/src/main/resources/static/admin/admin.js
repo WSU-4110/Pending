@@ -1,305 +1,352 @@
 const TOKEN_KEY = "pending_admin_token";
-let uptimeTimer = null;
-let currentUser = null;
-let userRequestPending = false;
+const EXPIRED_KEY = "pending_admin_session_expired";
+const byId = (id) => document.getElementById(id);
+const number = new Intl.NumberFormat();
+const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const page = document.body.dataset.page;
 
-function getToken() {
-    return sessionStorage.getItem(TOKEN_KEY);
+let uptimeTimer;
+let currentUser;
+
+function setText(id, text) {
+    byId(id).textContent = text;
 }
 
-function setToken(token) {
-    sessionStorage.setItem(TOKEN_KEY, token);
+function showNotice(id, message, error = false) {
+    const notice = byId(id);
+    notice.textContent = message;
+    notice.classList.toggle("notice-error", error);
+    notice.hidden = !message;
 }
 
-function endSession() {
+function setBusy(button, busy, label) {
+    button.disabled = busy;
+    (button.querySelector("span") || button).textContent = label;
+}
+
+function endSession(expired = false) {
     sessionStorage.removeItem(TOKEN_KEY);
-    document.querySelector("main").classList.add("hidden");
+    if (expired) sessionStorage.setItem(EXPIRED_KEY, "true");
+    byId("adminView").hidden = true;
     window.location.reload();
 }
 
-function showLoginModal(show) {
-    const modal = document.getElementById("loginModal");
-    if (!modal) return;
-    modal.classList.toggle("hidden", !show);
+function showAdmin() {
+    byId("signInView").hidden = true;
+    byId("adminView").hidden = false;
+    document.title = page === "dashboard" ? "Pending Admin · Dashboard" : "Pending Admin · Users";
+    if (page === "dashboard") loadDashboard();
 }
 
-function showStatus(message, type = "success") {
-    const el = document.getElementById("statusMessage");
-    if (!el) return;
-    if (!message) {
-        el.classList.add("hidden");
-        return;
-    }
-    el.textContent = message;
-    el.className = `alert ${type === "error" ? "alert-error" : "alert-success"}`;
-}
-
-function formatDate(isoString) {
-    if (!isoString) return "Never";
-    return new Date(isoString).toLocaleString();
+function formatDate(value) {
+    const timestamp = value ? Date.parse(value) : NaN;
+    return Number.isFinite(timestamp) ? date.format(timestamp) : "Unavailable";
 }
 
 function formatUptime(ms) {
-    const totalSeconds = Math.floor(ms / 1000);
-    const d = Math.floor(totalSeconds / 86400);
-    const h = Math.floor((totalSeconds % 86400) / 3600);
-    const m = Math.floor((totalSeconds % 3600) / 60);
-    const s = totalSeconds % 60;
-    return `${d}d ${h}h ${m}m ${s}s`;
+    const seconds = Math.max(0, Math.floor(ms / 1000));
+    const days = Math.floor(seconds / 86400);
+    const hours = Math.floor(seconds % 86400 / 3600);
+    const minutes = Math.floor(seconds % 3600 / 60);
+    return `${days}d ${hours}h ${minutes}m ${seconds % 60}s`;
 }
 
-async function adminFetch(url, options = {}) {
-    const token = getToken();
-    const headers = {
-        "Content-Type": "application/json",
-        ...(options.headers || {}),
-    };
-    if (token) {
-        headers["X-Admin-Token"] = token;
-    }
-
-    const res = await fetch(url, { ...options, headers });
-    if (res.status === 401 || res.status === 403) {
-        endSession();
-        throw new Error("Admin session expired. Please sign in again.");
-    }
-
-    const text = await res.text();
-    let data = null;
-    try {
-        data = text ? JSON.parse(text) : null;
-    } catch {
-        data = text;
-    }
-
-    if (!res.ok) {
-        const msg = (data && data.message) || (typeof data === "string" && data) || `Request failed (${res.status})`;
-        throw new Error(msg);
-    }
-    return data;
-}
-
-// ---------- Dashboard Page ----------
-async function loadDashboard() {
-    showStatus("");
-    try {
-        const data = await adminFetch("/api/admin/dashboard");
-
-        document.getElementById("totalUsers").textContent = data.totalUsers;
-        document.getElementById("softDeletedUsers").textContent =
-            `${data.softDeletedUsers} soft-deleted`;
-
-        document.getElementById("verifiedUsers").textContent = data.verifiedUsers;
-        const verifiedPct = data.totalUsers > 0
-            ? ((data.verifiedUsers / data.totalUsers) * 100).toFixed(1)
-            : "0.0";
-        document.getElementById("verifiedPercent").textContent = `${verifiedPct}% of all users`;
-
-        document.getElementById("totalTasks").textContent = data.totalTasks;
-        document.getElementById("taskBreakdown").textContent =
-            `${data.pendingTasks} pending · ${data.completedTasks} completed`;
-
-        // Live ticking uptime
-        const startedMs = new Date(data.serverStartedAt).getTime();
-        document.getElementById("serverStartedAt").textContent =
-            `Started ${formatDate(data.serverStartedAt)}`;
-        if (uptimeTimer) clearInterval(uptimeTimer);
-        const updateClock = () => {
-            document.getElementById("serverUptime").textContent = formatUptime(Date.now() - startedMs);
-        };
-        updateClock();
-        uptimeTimer = setInterval(updateClock, 1000);
-
-        // Pending / Completed Ratio
-        const ratioText = data.pendingToCompletedRatio !== null
-            ? `${data.pendingToCompletedRatio} : 1 (Pending to Completed)`
-            : data.pendingTasks > 0
-                ? `${data.pendingTasks} Pending : 0 Completed`
-                : "No active tasks yet";
-
-        document.getElementById("ratioSummary").textContent = ratioText;
-        document.getElementById("pendingBar").style.width = `${data.pendingPercentage}%`;
-        document.getElementById("completedBar").style.width = `${data.completedPercentage}%`;
-        document.getElementById("ratioLegend").textContent =
-            `Pending: ${data.pendingTasks} (${data.pendingPercentage}%) · Completed: ${data.completedTasks} (${data.completedPercentage}%)`;
-
-        // Category % Breakdown
-        const catContainer = document.getElementById("categoryList");
-        catContainer.innerHTML = "";
-        if (!data.categoryBreakdown || data.categoryBreakdown.length === 0) {
-            catContainer.innerHTML = `<p class="subtitle">No active tasks to categorize yet.</p>`;
-        } else {
-            data.categoryBreakdown.forEach((cat) => {
-                const row = document.createElement("div");
-                row.className = "category-row";
-                row.innerHTML = `
-          <div class="category-meta">
-            <strong>${escapeHtml(cat.category)}</strong>
-            <span>${cat.count} tasks (${cat.percentage}%)</span>
-          </div>
-          <div class="bar-track">
-            <div class="bar-fill" style="width: ${cat.percentage}%"></div>
-          </div>
-        `;
-                catContainer.appendChild(row);
-            });
-        }
-    } catch (err) {
-        showStatus(err.message, "error");
-    }
-}
-
-// ---------- User Lookup Page ----------
-function renderUser(user) {
-    currentUser = user;
-    const card = document.getElementById("userCard");
-    card.classList.remove("hidden");
-
-    document.getElementById("userEmail").textContent = user.email;
-    document.getElementById("userName").textContent = `${user.firstName} ${user.lastName} (ID #${user.id})`;
-
-    const verifiedBadge = document.getElementById("verifiedBadge");
-    verifiedBadge.textContent = user.verified ? "Email Verified" : "Unverified";
-    verifiedBadge.className = `badge ${user.verified ? "badge-active" : "badge-neutral"}`;
-
-    const statusBadge = document.getElementById("accountStatusBadge");
-    statusBadge.textContent = user.deleted ? "Soft-Deleted" : "Active";
-    statusBadge.className = `badge ${user.deleted ? "badge-deleted" : "badge-active"}`;
-
-    document.getElementById("userCreatedAt").textContent = formatDate(user.createdAt);
-    document.getElementById("userLastUsage").textContent = user.lastTaskUpdatedAt
-        ? formatDate(user.lastTaskUpdatedAt)
-        : "No task activity yet";
-
-    document.getElementById("userTotalTasks").textContent = user.totalTaskCount;
-    document.getElementById("userCompletedTasks").textContent = user.completedTaskCount;
-    document.getElementById("userPendingTasks").textContent = user.pendingTaskCount;
-
-    const ratioStr = user.completedToPendingRatio !== null
-        ? `${user.completedToPendingRatio} : 1 (${user.completedPercentage}% / ${user.pendingPercentage}%)`
-        : user.completedTaskCount > 0
-            ? `All completed (${user.completedTaskCount} : 0)`
-            : "N/A (0 tasks)";
-    document.getElementById("userRatio").textContent = ratioStr;
-
-    document.getElementById("userGoogleStatus").textContent = user.googleCalendarConnected
-        ? `Yes (Sync ${user.googleCalendarSyncEnabled ? "ON" : "OFF"})`
-        : "No";
-    document.getElementById("userGoogleEmail").textContent = user.googleCalendarEmail || "Not connected";
-
-    const deletedInfo = document.getElementById("deletedInfo");
-    const softDeleteBtn = document.getElementById("softDeleteBtn");
-    const reactivateBtn = document.getElementById("reactivateBtn");
-
-    if (user.deleted) {
-        deletedInfo.textContent = `Marked deleted on ${formatDate(user.deletedAt)}. Permanent database purge occurs 10 days after deletion.`;
-        softDeleteBtn.classList.add("hidden");
-        reactivateBtn.classList.remove("hidden");
-    } else {
-        deletedInfo.textContent = "Account is currently active.";
-        softDeleteBtn.classList.remove("hidden");
-        reactivateBtn.classList.add("hidden");
-    }
-}
-
-async function handleUserSearch(e) {
-    e.preventDefault();
-    const email = document.getElementById("emailInput").value.trim();
-    if (!email || userRequestPending) return;
-
-    showStatus("");
-    currentUser = null;
-    document.getElementById("userCard").classList.add("hidden");
-    userRequestPending = true;
-
-    try {
-        const user = await adminFetch(`/api/admin/users/search?email=${encodeURIComponent(email)}`);
-        renderUser(user);
-    } catch (err) {
-        showStatus(err.message, "error");
-    } finally {
-        userRequestPending = false;
-    }
-}
-
-async function handleAccountStatusChange() {
-    if (!currentUser || userRequestPending) return;
-    const { id, email, deleted } = currentUser;
-    const message = deleted
-        ? `Reactivate account ${email}?`
-        : `Soft-delete account ${email}? This blocks app access and makes the account eligible for permanent deletion after 10 days.`;
-    if (!confirm(message)) return;
-
-    userRequestPending = true;
-    try {
-        const url = `/api/admin/users/${id}${deleted ? "/reactivate" : ""}`;
-        const updated = await adminFetch(url, { method: deleted ? "POST" : "DELETE" });
-        renderUser(updated);
-        const status = updated.deleted ? "marked as deleted" : "reactivated";
-        showStatus(`Account ${updated.email} ${status}.`);
-    } catch (err) {
-        showStatus(err.message, "error");
-    } finally {
-        userRequestPending = false;
-    }
-}
-
-function escapeHtml(str) {
-    const div = document.createElement("div");
-    div.textContent = str;
-    return div.innerHTML;
-}
-
-// ---------- Bootstrap & Auth Wiring ----------
-document.addEventListener("DOMContentLoaded", () => {
-    const page = document.body.dataset.page;
-
-    document.getElementById("logoutBtn")?.addEventListener("click", endSession);
-
-    document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const errEl = document.getElementById("loginError");
-        errEl.classList.add("hidden");
-
-        const username = document.getElementById("adminUsername").value.trim();
-        const password = document.getElementById("adminPassword").value;
-
-        try {
-            const res = await fetch("/api/admin/login", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ username, password }),
-            });
-
-            if (res.status === 503) {
-                throw new Error("Admin sign-in is disabled. Configure admin credentials on the server.");
-            }
-            if (!res.ok) {
-                throw new Error("Invalid admin username or password.");
-            }
-
-            const data = await res.json();
-            document.getElementById("adminPassword").value = "";
-            setToken(data.token);
-            showLoginModal(false);
-            if (page === "dashboard") loadDashboard();
-        } catch (err) {
-            errEl.textContent = err.message;
-            errEl.classList.remove("hidden");
-        }
+async function adminFetch(url, options, failureMessage) {
+    const response = await fetch(url, {
+        ...options,
+        headers: { "X-Admin-Token": sessionStorage.getItem(TOKEN_KEY) },
+        cache: "no-store",
     });
 
-    if (page === "dashboard") {
-        document.getElementById("refreshBtn")?.addEventListener("click", loadDashboard);
-    } else if (page === "users") {
-        document.getElementById("userSearchForm")?.addEventListener("submit", handleUserSearch);
-        document.getElementById("softDeleteBtn")?.addEventListener("click", handleAccountStatusChange);
-        document.getElementById("reactivateBtn")?.addEventListener("click", handleAccountStatusChange);
+    if (response.status === 401 || response.status === 403) {
+        endSession(true);
+        throw new Error("Your session expired. Please sign in again.");
+    }
+    if (response.status === 404 && url.startsWith("/api/admin/users/search?")) return null;
+    if (response.status === 404) throw new Error("This account is no longer available. Search again to refresh the result.");
+    if (!response.ok) throw new Error(failureMessage);
+    return response.json();
+}
+
+async function signIn(event) {
+    event.preventDefault();
+    const button = byId("signInBtn");
+    if (button.disabled) return;
+    showNotice("loginError", "");
+    setBusy(button, true, "Signing in…");
+    const form = event.currentTarget;
+    form.setAttribute("aria-busy", "true");
+
+    try {
+        const response = await fetch("/api/admin/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                username: byId("adminUsername").value.trim(),
+                password: byId("adminPassword").value,
+            }),
+        });
+        if (response.status === 503) {
+            showNotice("loginError", "Admin sign-in is disabled. Check the server's admin configuration.", true);
+            return;
+        }
+        if (response.status === 400 || response.status === 401) {
+            showNotice("loginError", "Invalid admin username or password.", true);
+            byId("adminPassword").focus();
+            return;
+        }
+        if (!response.ok) throw new Error("Sign-in failed");
+
+        const { token } = await response.json();
+        if (typeof token !== "string" || !token) throw new Error("Missing admin token");
+        sessionStorage.setItem(TOKEN_KEY, token);
+        form.reset();
+        setPasswordVisible(false);
+        showAdmin();
+        byId("pageTitle").focus();
+    } catch {
+        showNotice("loginError", "Could not sign in. Check that the server is running and try again.", true);
+    } finally {
+        setBusy(button, false, "Sign in");
+        form.setAttribute("aria-busy", "false");
+    }
+}
+
+function setPasswordVisible(visible) {
+    byId("adminPassword").type = visible ? "text" : "password";
+    byId("passwordToggle").setAttribute("aria-pressed", visible);
+}
+
+function renderCategories(categories) {
+    const container = byId("categoryList");
+    container.replaceChildren();
+    if (!categories.length) {
+        const empty = document.createElement("p");
+        empty.textContent = "No active tasks to categorize yet.";
+        container.append(empty);
+        return;
     }
 
-    if (!getToken()) {
-        showLoginModal(true);
-    } else if (page === "dashboard") {
-        loadDashboard();
+    for (const { category, count, percentage } of categories) {
+        const row = document.createElement("div");
+        row.innerHTML = '<div class="category-meta"><strong></strong><span></span></div>'
+            + '<div class="category-track" aria-hidden="true"><span></span></div>';
+        row.querySelector("strong").textContent = category;
+        row.querySelector(".category-meta span").textContent = `${number.format(count)} · ${percentage}%`;
+        row.querySelector(".category-track span").style.width = `${percentage}%`;
+        container.append(row);
     }
+}
+
+function renderDashboard(data) {
+    const verifiedPercent = data.totalUsers ? (data.verifiedUsers / data.totalUsers * 100).toFixed(1) : "0.0";
+    setText("totalUsers", number.format(data.totalUsers));
+    setText("softDeletedUsers", `${number.format(data.softDeletedUsers)} soft-deleted`);
+    setText("verifiedUsers", number.format(data.verifiedUsers));
+    setText("verifiedPercent", `${verifiedPercent}% of all users`);
+    setText("totalTasks", number.format(data.totalTasks));
+    setText("taskBreakdown", `${number.format(data.pendingTasks)} pending · ${number.format(data.completedTasks)} completed`);
+
+    clearInterval(uptimeTimer);
+    const receivedAt = Date.now();
+    const updateClock = () => setText("serverUptime", formatUptime(data.uptimeMillis + Date.now() - receivedAt));
+    setText("serverStartedAt", `Started ${formatDate(data.serverStartedAt)}`);
+    updateClock();
+    uptimeTimer = setInterval(updateClock, 1000);
+
+    let ratio = "No active tasks yet";
+    if (data.pendingToCompletedRatio != null) {
+        ratio = `${data.pendingToCompletedRatio} : 1 pending to completed`;
+    } else if (data.pendingTasks > 0) {
+        ratio = `${number.format(data.pendingTasks)} : 0 pending to completed`;
+    }
+    setText("ratioSummary", ratio);
+    byId("pendingBar").style.width = `${data.pendingPercentage}%`;
+    byId("completedBar").style.width = `${data.completedPercentage}%`;
+    setText("pendingLegend", `${number.format(data.pendingTasks)} · ${data.pendingPercentage}%`);
+    setText("completedLegend", `${number.format(data.completedTasks)} · ${data.completedPercentage}%`);
+    renderCategories(data.categoryBreakdown ?? []);
+}
+
+async function loadDashboard() {
+    const button = byId("refreshBtn");
+    if (button.disabled) return;
+    showNotice("statusMessage", "");
+    setBusy(button, true, "Refreshing…");
+    byId("dashboardContent").setAttribute("aria-busy", "true");
+
+    try {
+        const data = await adminFetch("/api/admin/dashboard", {}, "Could not load dashboard metrics. Try refreshing.");
+        renderDashboard(data);
+        setText("announcement", "Dashboard metrics updated.");
+    } catch (error) {
+        showNotice("statusMessage", error instanceof TypeError ? "Could not reach the server. Try refreshing." : error.message, true);
+        if (!uptimeTimer) renderCategoriesUnavailable();
+    } finally {
+        setBusy(button, false, "Refresh");
+        byId("dashboardContent").setAttribute("aria-busy", "false");
+    }
+}
+
+function renderCategoriesUnavailable() {
+    const unavailable = document.createElement("p");
+    unavailable.textContent = "Category data is unavailable.";
+    byId("categoryList").replaceChildren(unavailable);
+}
+
+function setBadge(id, text, style) {
+    const badge = byId(id);
+    badge.textContent = text;
+    badge.className = style ? `badge badge-${style}` : "badge";
+}
+
+function renderUser(user) {
+    currentUser = user;
+    const names = [user.firstName, user.lastName].filter(Boolean);
+    const name = names.join(" ");
+    setText("userInitials", names.map((part) => Array.from(part)[0]).join("").toLocaleUpperCase() || "?");
+    setText("userName", name || "Unnamed user");
+    setText("userEmail", user.email);
+    setText("userId", `User #${user.id}`);
+    setBadge("accountStatusBadge", user.deleted ? "Soft-deleted" : "Active", user.deleted ? "deleted" : "positive");
+    setText("verifiedBadge", user.verified ? "Email verified" : "Email unverified");
+    setBadge("userGoogleStatus", user.googleCalendarConnected ? "Connected" : "Not connected",
+        user.googleCalendarConnected ? "positive" : "");
+    setText("userGoogleSync", user.googleCalendarConnected ? `Sync ${user.googleCalendarSyncEnabled ? "on" : "off"}` : "");
+    setText("userGoogleEmail", user.googleCalendarEmail || "Not connected");
+    setText("userCreatedAt", formatDate(user.createdAt));
+    setText("userLastUsage", user.lastTaskUpdatedAt ? formatDate(user.lastTaskUpdatedAt) : "No activity yet");
+    setText("userTotalTasks", number.format(user.totalTaskCount));
+    setText("userCompletedTasks", number.format(user.completedTaskCount));
+    setText("userPendingTasks", number.format(user.pendingTaskCount));
+    let ratio = "No active tasks";
+    if (user.completedToPendingRatio != null) {
+        ratio = `${user.completedToPendingRatio} : 1 (${user.completedPercentage}% / ${user.pendingPercentage}%)`;
+    } else if (user.completedTaskCount > 0) {
+        ratio = `${number.format(user.completedTaskCount)} : 0 (all completed)`;
+    }
+    setText("userRatio", ratio);
+    setText("deletedInfo", user.deleted
+        ? `Soft-deleted on ${formatDate(user.deletedAt)}. Eligible for permanent deletion after 10 days.`
+        : user.verified ? "This account is active." : "Email verification is required before this account can sign in.");
+
+    const action = byId("accountActionBtn");
+    action.className = `button ${user.deleted ? "button-primary" : "button-danger-outline"}`;
+    action.textContent = user.deleted ? "Reactivate account" : "Soft-delete account";
+    byId("searchEmpty").hidden = true;
+    byId("userTable").hidden = false;
+    byId("userDetails").hidden = false;
+}
+
+async function searchUsers(event) {
+    event.preventDefault();
+    const button = byId("searchBtn");
+    const email = byId("emailInput").value.trim();
+    if (!email || button.disabled || byId("accountDialog").open) return;
+
+    showNotice("statusMessage", "");
+    showNotice("accountNotice", "");
+    setText("announcement", "");
+    currentUser = null;
+    byId("userTable").hidden = true;
+    byId("userDetails").hidden = true;
+    setText("searchEmpty", "Searching for the account…");
+    byId("searchEmpty").hidden = false;
+    setBusy(button, true, "Searching…");
+    byId("searchResults").setAttribute("aria-busy", "true");
+
+    try {
+        const user = await adminFetch(`/api/admin/users/search?email=${encodeURIComponent(email)}`, {},
+            "Could not search for the account. Try again.");
+        if (user) {
+            renderUser(user);
+            setText("announcement", `One account found for ${user.email}.`);
+        } else {
+            setText("searchEmpty", `No account found for ${email}.`);
+            setText("announcement", "No matching account.");
+        }
+    } catch (error) {
+        showNotice("statusMessage", error instanceof TypeError ? "Could not reach the server. Try searching again." : error.message, true);
+        setText("searchEmpty", "Search again to load an account.");
+    } finally {
+        byId("searchResults").setAttribute("aria-busy", "false");
+        setBusy(button, false, "Search");
+    }
+}
+
+function openAccountDialog() {
+    if (!currentUser) return;
+    const { deleted, email } = currentUser;
+    const button = byId("confirmActionBtn");
+    showNotice("dialogError", "");
+    setText("dialogTitle", deleted ? "Reactivate this account?" : "Soft-delete this account?");
+    setText("dialogDescription", deleted
+        ? `This restores access for ${email}.`
+        : `This blocks access for ${email}. The account becomes eligible for permanent deletion after 10 days.`);
+    button.className = `button ${deleted ? "button-primary" : "button-danger"}`;
+    button.textContent = deleted ? "Reactivate account" : "Soft-delete account";
+    byId("accountDialog").showModal();
+}
+
+async function changeAccountStatus(event) {
+    event.preventDefault();
+    const button = byId("confirmActionBtn");
+    if (!currentUser || button.disabled) return;
+
+    const { id, deleted } = currentUser;
+    const dialog = byId("accountDialog");
+    const cancel = byId("cancelActionBtn");
+    const label = button.textContent;
+    showNotice("accountNotice", "");
+    showNotice("dialogError", "");
+    cancel.disabled = true;
+    setBusy(button, true, deleted ? "Reactivating…" : "Deleting…");
+    event.currentTarget.setAttribute("aria-busy", "true");
+
+    try {
+        const url = `/api/admin/users/${id}${deleted ? "/reactivate" : ""}`;
+        const user = await adminFetch(url, { method: deleted ? "POST" : "DELETE" },
+            "Could not update this account. Try again.");
+        renderUser(user);
+        showNotice("accountNotice", `Account ${user.email} ${user.deleted ? "marked as deleted" : "reactivated"}.`);
+        dialog.close();
+        byId("accountActionBtn").focus();
+    } catch (error) {
+        showNotice("dialogError", error instanceof TypeError ? "Could not reach the server. Try again." : error.message, true);
+    } finally {
+        byId("accountActionForm").setAttribute("aria-busy", "false");
+        cancel.disabled = false;
+        setBusy(button, false, label);
+        if (dialog.open) button.focus();
+    }
+}
+
+byId("logoutBtn").addEventListener("click", () => endSession());
+byId("loginForm").addEventListener("submit", signIn);
+byId("passwordToggle").addEventListener("click", () => {
+    setPasswordVisible(byId("adminPassword").type === "password");
 });
+
+if (page === "dashboard") {
+    byId("refreshBtn").addEventListener("click", loadDashboard);
+} else {
+    const dialog = byId("accountDialog");
+    byId("userSearchForm").addEventListener("submit", searchUsers);
+    byId("accountActionBtn").addEventListener("click", openAccountDialog);
+    byId("accountActionForm").addEventListener("submit", changeAccountStatus);
+    byId("cancelActionBtn").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("cancel", (event) => {
+        if (byId("confirmActionBtn").disabled) event.preventDefault();
+    });
+}
+
+if (sessionStorage.getItem(TOKEN_KEY)) {
+    showAdmin();
+} else {
+    document.title = "Pending Admin · Sign in";
+    byId("signInView").hidden = false;
+    if (sessionStorage.getItem(EXPIRED_KEY)) {
+        sessionStorage.removeItem(EXPIRED_KEY);
+        showNotice("loginError", "Your session expired. Please sign in again.", true);
+    }
+}
