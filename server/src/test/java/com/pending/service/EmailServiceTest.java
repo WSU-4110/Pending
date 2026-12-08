@@ -107,7 +107,7 @@ public class EmailServiceTest {
         System.out.println("Completed valid equivalence partition");
 
         System.out.println("Starting invalid equivalence partition 1 (400 boundary)");
-        // Invalid equivalence partition 1: 400 lower boundary triggers 500 ResponseStatusException
+        // Invalid equivalence partition 1: 400 lower boundary triggers 502 ResponseStatusException
         when(mockHttpResponse.statusCode()).thenReturn(400);
         when(mockHttpResponse.body()).thenReturn("{\"message\":\"Invalid recipient\"}");
 
@@ -115,14 +115,13 @@ public class EmailServiceTest {
                 ResponseStatusException.class,
                 () -> emailService.sendVerificationEmail("bad-email", "John", "Smith", "123456")
         );
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, badRequestEx.getStatusCode());
+        assertEquals(HttpStatus.BAD_GATEWAY, badRequestEx.getStatusCode());
         assertNotNull(badRequestEx.getReason());
-        assertTrue(badRequestEx.getReason().contains("Failed to send verification email via Resend"));
-        assertTrue(badRequestEx.getReason().contains("Invalid recipient"));
+        assertTrue(badRequestEx.getReason().contains("Failed to send email via Resend (HTTP 400)"));
         System.out.println("Completed invalid equivalence partition 1");
 
         System.out.println("Starting invalid equivalence partition 2 (500 server error)");
-        // Invalid equivalence partition 2: 5xx upstream failure also triggers 500 ResponseStatusException
+        // Invalid equivalence partition 2: 5xx upstream failure retries and triggers 502 ResponseStatusException
         when(mockHttpResponse.statusCode()).thenReturn(500);
         when(mockHttpResponse.body()).thenReturn("{\"message\":\"Internal Resend error\"}");
 
@@ -130,10 +129,9 @@ public class EmailServiceTest {
                 ResponseStatusException.class,
                 () -> emailService.sendVerificationEmail("mahdi@example.com", "Mahdi", "Ballout", "123456")
         );
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, serverErrorEx.getStatusCode());
+        assertEquals(HttpStatus.BAD_GATEWAY, serverErrorEx.getStatusCode());
         assertNotNull(serverErrorEx.getReason());
-        assertTrue(serverErrorEx.getReason().contains("Failed to send verification email via Resend"));
-        assertTrue(serverErrorEx.getReason().contains("Internal Resend error"));
+        assertTrue(serverErrorEx.getReason().contains("Failed to send email via Resend (HTTP 500)"));
         System.out.println("Completed invalid equivalence partition 2");
     }
 
@@ -234,10 +232,9 @@ public class EmailServiceTest {
                 ResponseStatusException.class,
                 () -> emailService.sendTaskReminderEmail(user, upcomingTask, reminderTime)
         );
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, badRequestEx.getStatusCode());
+        assertEquals(HttpStatus.BAD_GATEWAY, badRequestEx.getStatusCode());
         assertNotNull(badRequestEx.getReason());
-        assertTrue(badRequestEx.getReason().contains("Failed to send verification email via Resend"));
-        assertTrue(badRequestEx.getReason().contains("Invalid recipient"));
+        assertTrue(badRequestEx.getReason().contains("Failed to send email via Resend (HTTP 400)"));
         System.out.println("Completed invalid equivalence partition 1");
 
         System.out.println("Starting invalid equivalence partition 2 (500 server error)");
@@ -248,10 +245,9 @@ public class EmailServiceTest {
                 ResponseStatusException.class,
                 () -> emailService.sendTaskReminderEmail(user, upcomingTask, reminderTime)
         );
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, serverErrorEx.getStatusCode());
+        assertEquals(HttpStatus.BAD_GATEWAY, serverErrorEx.getStatusCode());
         assertNotNull(serverErrorEx.getReason());
-        assertTrue(serverErrorEx.getReason().contains("Failed to send verification email via Resend"));
-        assertTrue(serverErrorEx.getReason().contains("Upstream failure"));
+        assertTrue(serverErrorEx.getReason().contains("Failed to send email via Resend (HTTP 500)"));
         System.out.println("Completed invalid equivalence partition 2");
     }
 
