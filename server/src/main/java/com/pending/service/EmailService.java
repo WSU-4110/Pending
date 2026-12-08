@@ -378,7 +378,7 @@ public class EmailService {
                 HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
                 int status = response.statusCode();
 
-                if (status < 400) {
+                if (status >= 200 && status < 300) {
                     return;
                 }
 

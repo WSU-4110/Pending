@@ -6,8 +6,12 @@ import com.pending.repository.PendingItemRepository;
 import com.pending.repository.ReminderRepository;
 import com.pending.service.GoogleCalendarService;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -45,5 +49,74 @@ class PendingControllerTest {
         // A historical completion with no recorded time must stay undated.
         task.setResolvedAt(null);
         assertNull(controller.updateItem(7L, edit, 12L).getBody().getResolvedAt());
+    }
+
+    @Test
+    void getAllItemsReturnsOnlyActiveTasksForAuthenticatedUser() {
+        PendingItem activeOwned = new PendingItem();
+        activeOwned.setId(1L);
+        activeOwned.setOwnerId(12L);
+        activeOwned.setTitle("Active task");
+        activeOwned.setDeletedAt(null);
+
+        PendingItem deletedOwned = new PendingItem();
+        deletedOwned.setId(2L);
+        deletedOwned.setOwnerId(12L);
+        deletedOwned.setTitle("Soft-deleted task");
+        deletedOwned.setDeletedAt(OffsetDateTime.now().minusHours(1));
+
+        PendingItem otherUsersActive = new PendingItem();
+        otherUsersActive.setId(3L);
+        otherUsersActive.setOwnerId(99L);
+        otherUsersActive.setTitle("Other user's task");
+        otherUsersActive.setDeletedAt(null);
+
+        List<PendingItem> allTasks = List.of(activeOwned, deletedOwned, otherUsersActive);
+
+        when(items.findByOwnerIdAndDeletedAtIsNull(anyLong())).thenAnswer(invocation -> {
+            Long requestedOwner = invocation.getArgument(0);
+            return allTasks.stream()
+                    .filter(t -> requestedOwner.equals(t.getOwnerId()) && t.getDeletedAt() == null)
+                    .toList();
+        });
+
+        List<PendingItem> result = controller.getAllItems(12L);
+
+        assertEquals(1, result.size());
+        assertSame(activeOwned, result.get(0));
+        verify(items).findByOwnerIdAndDeletedAtIsNull(12L);
+        verify(items, never()).findByOwnerId(anyLong());
+    }
+
+    @Test
+    void updateItemReturnsUnauthorizedWhenUserIdIsNull() {
+        PendingItem edit = new PendingItem();
+        edit.setTitle("Attempted unauthenticated update");
+
+        ResponseEntity<PendingItem> response = controller.updateItem(7L, edit, null);
+
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        verifyNoInteractions(items, reminders);
+    }
+
+    @Test
+    void updateItemCannotModifyAnotherUsersTask() {
+        PendingItem ownersTask = new PendingItem();
+        ownersTask.setId(7L);
+        ownersTask.setOwnerId(12L);
+        ownersTask.setTitle("Original title");
+
+        PendingItem attackerEdit = new PendingItem();
+        attackerEdit.setTitle("Hijacked title");
+        attackerEdit.setStatus(3);
+
+        when(items.findByIdAndOwnerIdAndDeletedAtIsNull(7L, 99L)).thenReturn(Optional.empty());
+
+        ResponseEntity<PendingItem> response = controller.updateItem(7L, attackerEdit, 99L);
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        assertEquals("Original title", ownersTask.getTitle());
+        verify(items, never()).save(any());
+        verify(reminders, never()).deleteByTaskId(anyLong());
     }
 }

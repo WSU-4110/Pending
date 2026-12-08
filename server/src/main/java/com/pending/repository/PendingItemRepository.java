@@ -29,8 +29,6 @@ public interface PendingItemRepository extends JpaRepository<PendingItem, Long> 
 
     Optional<PendingItem> findByIdAndOwnerIdAndDeletedAtIsNotNull(Long id, Long ownerId);
 
-    List<PendingItem> findByOwnerIdAndDeletedAtIsNull(Long userId);
-
     @Modifying
     @Transactional
     @Query("UPDATE PendingItem t SET t.googleCalendarEventId = :eventId WHERE t.id = :taskId")
