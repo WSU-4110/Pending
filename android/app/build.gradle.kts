@@ -37,10 +37,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    useLibrary( "android.test.runner")
 }
 
 dependencies {
     implementation(libs.appcompat)
+    implementation(libs.core)
     implementation(libs.fragment)
     implementation(libs.legacy.support.v4)
     implementation(libs.lifecycle.livedata.ktx)
@@ -59,4 +61,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
     implementation("androidx.browser:browser:1.8.0")
+    androidTestImplementation("androidx.test:runner:1.1.0")
+    androidTestUtil("androidx.test:orchestrator:1.1.0")
+    testImplementation("org.assertj:assertj-core:3.26.3")
 }
