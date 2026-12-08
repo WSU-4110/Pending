@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+@Timeout(5)
 @ExtendWith(MockitoExtension.class)
 public class AuthServiceTest {
 
@@ -57,7 +58,6 @@ public class AuthServiceTest {
 
     // Test 1: AuthService.register()
     @Test
-    @Timeout(5)
     @DisplayName("register: creates unverified user, saves default preferences, sends code, and rejects already-verified email")
     void testRegister() {
         System.out.println("Starting valid equivalence partition");
@@ -136,7 +136,6 @@ public class AuthServiceTest {
 
     // Test 2: AuthService.verifyEmail()
     @Test
-    @Timeout(5)
     @DisplayName("verifyEmail: verifies valid unexpired code and rejects wrong/expired codes")
     void testVerifyEmail() {
         System.out.println("Starting valid equivalence partition");
@@ -169,7 +168,7 @@ public class AuthServiceTest {
         System.out.println("Completed valid equivalence partition");
 
         System.out.println("Starting invalid equivalence partition 1");
-        // Invalid equivalence partition 1: expired code
+        // Invalid equivalence partition 1: matching code, but expired
         PendingUser expiredUser = new PendingUser(
                 "expired@example.com", "hashed", "John", "Smith", OffsetDateTime.now(), OffsetDateTime.now()
         );
@@ -179,13 +178,19 @@ public class AuthServiceTest {
 
         EmailVerificationRequest expiredRequest = mock(EmailVerificationRequest.class);
         when(expiredRequest.email()).thenReturn("expired@example.com");
+        lenient().when(expiredRequest.code()).thenReturn("654321");
         when(userRepository.findByEmail("expired@example.com")).thenReturn(Optional.of(expiredUser));
 
         ResponseStatusException expiredEx = assertThrows(
                 ResponseStatusException.class,
                 () -> authService.verifyEmail(expiredRequest)
         );
-        assertEquals(HttpStatus.BAD_REQUEST, expiredEx.getStatusCode());
+        assertAll("Expired verification code rejection",
+                () -> assertEquals(HttpStatus.BAD_REQUEST, expiredEx.getStatusCode()),
+                () -> assertEquals("Verification code has expired. Please request a new code.", expiredEx.getReason()),
+                () -> assertFalse(expiredUser.isVerified())
+        );
+        verify(userRepository, times(1)).save(any(PendingUser.class));
         System.out.println("Completed invalid equivalence partition 1");
 
         System.out.println("Starting invalid equivalence partition 2");
@@ -206,13 +211,17 @@ public class AuthServiceTest {
                 ResponseStatusException.class,
                 () -> authService.verifyEmail(wrongCodeRequest)
         );
-        assertEquals(HttpStatus.BAD_REQUEST, wrongCodeEx.getStatusCode());
+        assertAll("Invalid verification code rejection",
+                () -> assertEquals(HttpStatus.BAD_REQUEST, wrongCodeEx.getStatusCode()),
+                () -> assertEquals("Invalid verification code. Please try again.", wrongCodeEx.getReason()),
+                () -> assertFalse(wrongCodeUser.isVerified())
+        );
+        verify(userRepository, times(1)).save(any(PendingUser.class));
         System.out.println("Completed invalid equivalence partition 2");
     }
 
     // Test 3: AuthService.resendVerificationCode()
     @Test
-    @Timeout(5)
     @DisplayName("resendVerificationCode: issues new code for unverified user and rejects verified/missing users")
     void testResendVerificationCode() {
         System.out.println("Starting valid equivalence partition");
@@ -273,7 +282,6 @@ public class AuthServiceTest {
 
     // Test 4: AuthService.login()
     @Test
-    @Timeout(5)
     @DisplayName("login: returns JWT for active verified user and blocks wrong password, unverified email, or soft-deleted account")
     void testLogin() {
         System.out.println("Starting valid equivalence partition");
@@ -356,7 +364,6 @@ public class AuthServiceTest {
 
     // Test 5: AuthService.deleteAccount()
     @Test
-    @Timeout(5)
     @DisplayName("deleteAccount: soft-deletes active user by setting deletedAt and throws 404 when missing or already deleted")
     void testDeleteAccount() {
         System.out.println("Starting valid equivalence partition");

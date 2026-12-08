@@ -27,6 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -36,8 +37,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+@Timeout(5)
 @ExtendWith(MockitoExtension.class)
 public class EmailServiceTest {
+
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("MMM d, yyyy");
+    private static final DateTimeFormatter REMINDER_TIME_FORMAT = DateTimeFormatter.ofPattern("MMM d, yyyy 'at' h:mm a 'UTC'");
 
     @Mock
     private HttpClient mockHttpClient;
@@ -59,7 +64,6 @@ public class EmailServiceTest {
 
     // Test 6: EmailService.sendVerificationEmail()
     @Test
-    @Timeout(5)
     @DisplayName("sendVerificationEmail: sends POST request with HTML code payload on 200 OK and throws 500 on >= 400 status")
     void testSendVerificationEmail() throws Exception {
         System.out.println("Starting valid equivalence partition");
@@ -100,26 +104,39 @@ public class EmailServiceTest {
 
         System.out.println("Completed valid equivalence partition");
 
-        System.out.println("Starting invalid equivalence partition");
-        // Invalid equivalence partition: statusCode == 400 triggers 500 ResponseStatusException
+        System.out.println("Starting invalid equivalence partition 1 (400 boundary)");
+        // Invalid equivalence partition 1: 400 lower boundary triggers 500 ResponseStatusException
         when(mockHttpResponse.statusCode()).thenReturn(400);
         when(mockHttpResponse.body()).thenReturn("{\"message\":\"Invalid recipient\"}");
 
-        ResponseStatusException exception = assertThrows(
+        ResponseStatusException badRequestEx = assertThrows(
                 ResponseStatusException.class,
                 () -> emailService.sendVerificationEmail("bad-email", "John", "Smith", "123456")
         );
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, exception.getStatusCode());
-        assertNotNull(exception.getReason());
-        assertTrue(exception.getReason().contains("Failed to send verification email via Resend"));
-        assertTrue(exception.getReason().contains("Invalid recipient"));
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, badRequestEx.getStatusCode());
+        assertNotNull(badRequestEx.getReason());
+        assertTrue(badRequestEx.getReason().contains("Failed to send verification email via Resend"));
+        assertTrue(badRequestEx.getReason().contains("Invalid recipient"));
+        System.out.println("Completed invalid equivalence partition 1");
 
-        System.out.println("Completed invalid equivalence partition");
+        System.out.println("Starting invalid equivalence partition 2 (500 server error)");
+        // Invalid equivalence partition 2: 5xx upstream failure also triggers 500 ResponseStatusException
+        when(mockHttpResponse.statusCode()).thenReturn(500);
+        when(mockHttpResponse.body()).thenReturn("{\"message\":\"Internal Resend error\"}");
+
+        ResponseStatusException serverErrorEx = assertThrows(
+                ResponseStatusException.class,
+                () -> emailService.sendVerificationEmail("mahdi@example.com", "Mahdi", "Ballout", "123456")
+        );
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, serverErrorEx.getStatusCode());
+        assertNotNull(serverErrorEx.getReason());
+        assertTrue(serverErrorEx.getReason().contains("Failed to send verification email via Resend"));
+        assertTrue(serverErrorEx.getReason().contains("Internal Resend error"));
+        System.out.println("Completed invalid equivalence partition 2");
     }
 
     // Test 7: EmailService.sendTaskReminderEmail()
     @Test
-    @Timeout(5)
     @DisplayName("sendTaskReminderEmail: sends formatted upcoming/overdue task reminders and throws 500 on >= 400 status")
     void testSendTaskReminderEmail() throws Exception {
         System.out.println("Starting valid equivalence partition 1 (upcoming task)");
@@ -132,11 +149,14 @@ public class EmailServiceTest {
         PendingUser user = new PendingUser(
                 "mahdi@example.com", "hashed", "Mahdi", "Ballout", OffsetDateTime.now(), OffsetDateTime.now()
         );
+        LocalDate startDate = LocalDate.now().minusDays(2);
+        LocalDate expectedDate = LocalDate.now().plusDays(3);
+
         PendingItem upcomingTask = new PendingItem();
         upcomingTask.setTitle("Follow up on internship");
         upcomingTask.setWaitingOn("Recruiter");
-        upcomingTask.setStartDate(LocalDate.now().minusDays(2));
-        upcomingTask.setExpectedResponseDate(LocalDate.now().plusDays(3));
+        upcomingTask.setStartDate(startDate);
+        upcomingTask.setExpectedResponseDate(expectedDate);
         upcomingTask.setStatus(1);
         upcomingTask.setPriority(2);
         upcomingTask.setNotes("Sent thank-you email.");
@@ -161,6 +181,9 @@ public class EmailServiceTest {
                 () -> assertTrue(upcomingHtml.contains("Hi Mahdi,")),
                 () -> assertTrue(upcomingHtml.contains("Follow up on internship")),
                 () -> assertTrue(upcomingHtml.contains("Recruiter")),
+                () -> assertTrue(upcomingHtml.contains(startDate.format(DATE_FORMAT))),
+                () -> assertTrue(upcomingHtml.contains(expectedDate.format(DATE_FORMAT))),
+                () -> assertTrue(upcomingHtml.contains(reminderTime.format(REMINDER_TIME_FORMAT))),
                 () -> assertTrue(upcomingHtml.contains("In Progress")),
                 () -> assertTrue(upcomingHtml.contains("High")),
                 () -> assertTrue(upcomingHtml.contains("Sent thank-you email.")),
@@ -169,10 +192,12 @@ public class EmailServiceTest {
         System.out.println("Completed valid equivalence partition 1");
 
         System.out.println("Starting valid equivalence partition 2 (overdue task with HTML escaping)");
+        LocalDate overdueExpectedDate = LocalDate.now().minusDays(2);
+
         PendingItem overdueTask = new PendingItem();
         overdueTask.setTitle("Review <Contract> & Terms");
         overdueTask.setWaitingOn("Legal & Finance");
-        overdueTask.setExpectedResponseDate(LocalDate.now().minusDays(2));
+        overdueTask.setExpectedResponseDate(overdueExpectedDate);
         overdueTask.setStatus(0);
         overdueTask.setPriority(1);
         overdueTask.setNotes(null);
@@ -192,24 +217,40 @@ public class EmailServiceTest {
                 () -> assertTrue(overdueHtml.contains("OVERDUE")),
                 () -> assertTrue(overdueHtml.contains("Review &lt;Contract&gt; &amp; Terms")),
                 () -> assertTrue(overdueHtml.contains("Legal &amp; Finance")),
+                () -> assertTrue(overdueHtml.contains("Not set")),
+                () -> assertTrue(overdueHtml.contains(overdueExpectedDate.format(DATE_FORMAT))),
                 () -> assertTrue(overdueHtml.contains("Immediate Reminder")),
                 () -> assertTrue(overdueHtml.contains("No additional notes."))
         );
         System.out.println("Completed valid equivalence partition 2");
 
-        System.out.println("Starting invalid equivalence partition");
+        System.out.println("Starting invalid equivalence partition 1 (400 boundary)");
         when(mockHttpResponse.statusCode()).thenReturn(400);
         when(mockHttpResponse.body()).thenReturn("{\"message\":\"Invalid recipient\"}");
 
-        ResponseStatusException exception = assertThrows(
+        ResponseStatusException badRequestEx = assertThrows(
                 ResponseStatusException.class,
                 () -> emailService.sendTaskReminderEmail(user, upcomingTask, reminderTime)
         );
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, exception.getStatusCode());
-        assertNotNull(exception.getReason());
-        assertTrue(exception.getReason().contains("Failed to send verification email via Resend"));
-        assertTrue(exception.getReason().contains("Invalid recipient"));
-        System.out.println("Completed invalid equivalence partition");
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, badRequestEx.getStatusCode());
+        assertNotNull(badRequestEx.getReason());
+        assertTrue(badRequestEx.getReason().contains("Failed to send verification email via Resend"));
+        assertTrue(badRequestEx.getReason().contains("Invalid recipient"));
+        System.out.println("Completed invalid equivalence partition 1");
+
+        System.out.println("Starting invalid equivalence partition 2 (500 server error)");
+        when(mockHttpResponse.statusCode()).thenReturn(500);
+        when(mockHttpResponse.body()).thenReturn("{\"message\":\"Upstream failure\"}");
+
+        ResponseStatusException serverErrorEx = assertThrows(
+                ResponseStatusException.class,
+                () -> emailService.sendTaskReminderEmail(user, upcomingTask, reminderTime)
+        );
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, serverErrorEx.getStatusCode());
+        assertNotNull(serverErrorEx.getReason());
+        assertTrue(serverErrorEx.getReason().contains("Failed to send verification email via Resend"));
+        assertTrue(serverErrorEx.getReason().contains("Upstream failure"));
+        System.out.println("Completed invalid equivalence partition 2");
     }
 
     private Map<String, Object> extractRequestPayload(HttpRequest request) throws Exception {
