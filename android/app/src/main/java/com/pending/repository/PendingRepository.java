@@ -36,6 +36,7 @@ public class PendingRepository {
     }
 
     public PendingRepository(ApiService apiService, SessionManager sessionManager) {
+        this.appContext = null;
         this.apiService = apiService;
         this.sessionManager = sessionManager;
     }
