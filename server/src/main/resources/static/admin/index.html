@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pending Admin · Dashboard</title>
+    <link rel="stylesheet" href="/admin/styles.css">
+    <script src="/admin/admin.js" defer></script>
+</head>
+<body data-page="dashboard">
+<main id="signInView" class="sign-in" hidden>
+    <div class="sign-in-card">
+        <div class="sign-in-brand">
+            <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i></span><span><strong>Pending</strong><small>Admin panel</small></span></div>
+            <div class="brand-art" aria-hidden="true"><span class="brand-mark" aria-hidden="true"><i></i></span></div>
+        </div>
+        <form id="loginForm" class="sign-in-form" aria-labelledby="loginTitle">
+            <h1 id="loginTitle">Admin sign in</h1>
+            <p>Sign in with your Pending administrator account.</p>
+            <p id="loginError" class="notice notice-error" role="alert" hidden></p>
+            <label for="adminUsername">Username</label>
+            <input id="adminUsername" name="username" type="text" autocomplete="username" required>
+            <label for="adminPassword">Password</label>
+            <div class="password-field">
+                <input id="adminPassword" name="password" type="password" autocomplete="current-password" required>
+                <button id="passwordToggle" class="icon-button" type="button" aria-label="Show password" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+            </div>
+            <button id="signInBtn" class="button button-primary" type="submit">Sign in</button>
+        </form>
+    </div>
+</main>
+<div id="adminView" class="admin-layout" hidden>
+    <aside class="sidebar">
+        <a class="brand sidebar-brand" href="/admin" aria-label="Pending Admin home"><span class="brand-mark" aria-hidden="true"><i></i></span><span><strong>Pending</strong><small>Admin panel</small></span></a>
+        <nav class="navigation" aria-label="Admin">
+            <a href="/admin" aria-current="page"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
+            <a href="/admin/users"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/></svg>Users</a>
+        </nav>
+        <button id="logoutBtn" class="logout-button" type="button"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-8h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7"/></svg>Sign out</button>
+    </aside>
+    <main class="workspace" aria-labelledby="pageTitle">
+        <header class="page-heading">
+            <div>
+                <h1 id="pageTitle" tabindex="-1">Dashboard</h1>
+                <p>Monitor users, task activity, and server uptime.</p>
+            </div>
+            <button id="refreshBtn" class="button button-secondary" type="button"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m-5 0a8 8 0 0 1 13.7-5.7L20 9m0 3a8 8 0 0 1-13.7 5.7L4 15"/></svg><span>Refresh</span></button>
+        </header>
+        <p id="statusMessage" class="notice notice-error" role="alert" hidden></p>
+        <section id="dashboardContent" aria-label="System metrics" aria-busy="true">
+            <div class="metric-grid">
+                <article class="metric">
+                    <span class="tile"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/></svg></span>
+                    <h2>Total users</h2>
+                    <p id="totalUsers" class="metric-value">—</p>
+                    <p id="softDeletedUsers" class="metric-note"></p>
+                </article>
+                <article class="metric">
+                    <span class="tile tile-mint"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-3.5 7-10V5l-7-3-7 3v7c0 6.5 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+                    <h2>Verified users</h2>
+                    <p id="verifiedUsers" class="metric-value">—</p>
+                    <p id="verifiedPercent" class="metric-note"></p>
+                </article>
+                <article class="metric">
+                    <span class="tile tile-pink"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1m-6 9 2 2 4-4"/></svg></span>
+                    <h2>Active tasks</h2>
+                    <p id="totalTasks" class="metric-value">—</p>
+                    <p id="taskBreakdown" class="metric-note"></p>
+                </article>
+                <article class="metric metric-uptime">
+                    <span class="tile"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                    <h2>Server uptime</h2>
+                    <p id="serverUptime" class="metric-value">—</p>
+                    <p id="serverStartedAt" class="metric-note"></p>
+                </article>
+            </div>
+            <div class="dashboard-panels">
+                <section class="panel task-status" aria-labelledby="taskStatusTitle">
+                    <h2 id="taskStatusTitle">Task completion</h2>
+                    <p id="ratioSummary" class="panel-summary">Pending to completed</p>
+                    <div class="ratio-track" aria-hidden="true">
+                        <span id="pendingBar"></span><span id="completedBar"></span>
+                    </div>
+                    <dl class="ratio-legend">
+                        <div><dt><i></i>Pending</dt><dd id="pendingLegend">—</dd></div>
+                        <div><dt><i class="completed-dot"></i>Completed</dt><dd id="completedLegend">—</dd></div>
+                    </dl>
+                </section>
+                <section class="panel" aria-labelledby="categoryTitle">
+                    <h2 id="categoryTitle">Tasks by category</h2>
+                    <div id="categoryList" class="category-list"><p>Loading categories…</p></div>
+                </section>
+            </div>
+        </section>
+    </main>
+</div>
+<p id="announcement" class="sr-only" role="status"></p>
+</body>
+</html>

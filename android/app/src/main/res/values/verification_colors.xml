@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="verification_background">#FCF7F6</color>
+    <color name="verification_mint">#E6EFE7</color>
+    <color name="verification_pink">#FCE3E6</color>
+    <color name="verification_outline">#8B7E7A</color>
+    <color name="verification_focus">#638963</color>
+</resources>

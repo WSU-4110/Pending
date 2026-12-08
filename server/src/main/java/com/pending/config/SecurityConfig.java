@@ -17,9 +17,11 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JWTAuthFilter jwtAuthFilter;
+    private final AdminAuthFilter adminAuthFilter;
 
-    public SecurityConfig(JWTAuthFilter jwtAuthFilter) {
+    public SecurityConfig(JWTAuthFilter jwtAuthFilter, AdminAuthFilter adminAuthFilter) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.adminAuthFilter = adminAuthFilter;
     }
 
     // Defines the PasswordEncoder bean needed by AuthService
@@ -34,13 +36,17 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/admin", "/admin/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/admin/login").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/auth/account").authenticated()
-                        // Permitting api during development, this should be changed to .anyRequest().authenticated()
-                        .requestMatchers("/api/**", "/api/auth/**", "/error").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/calendar/callback").permitAll()
+                        .requestMatchers("/api/auth/**", "/api/test", "/error").permitAll()
+                        .requestMatchers("/api/items/**", "/api/calendar/**").authenticated()
                         .anyRequest().authenticated()
                 )
+                .addFilterBefore(adminAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
-
         return http.build();
     }
 }
