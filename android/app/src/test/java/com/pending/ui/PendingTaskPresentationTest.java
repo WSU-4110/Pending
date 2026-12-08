@@ -57,7 +57,7 @@ public class PendingTaskPresentationTest {
   @Test
   public void excludesUndatedDeletedAndPriorWeekCompletions() {
     PendingItem historical = task("2026-11-12", 3);
-    PendingItem previous = task("2026-11-12", 4);
+    PendingItem previous = task("2026-11-12", 3);
     previous.setResolvedAt("2026-11-06T12:00:00Z");
     PendingItem deleted = task(null, 3);
     deleted.setResolvedAt("2026-11-12T12:00:00Z");
