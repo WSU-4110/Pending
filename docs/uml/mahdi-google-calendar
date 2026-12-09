@@ -1,0 +1,218 @@
+@startuml
+' Pending — Google Calendar Integration (Spring Boot server)
+
+title Pending — Google Calendar Integration
+left to right direction
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+
+package "API layer" {
+  class GoogleCalendarController <<Spring MVC controller>> {
+    - googleCalendarService : GoogleCalendarService
+    + getAuthURL(userId : Long) : ResponseEntity<Map<String,String>>
+    + handleCallback(code : String, state : String, error : String) : ResponseEntity<String>
+    + connectAccount(request : GoogleCalendarConnectRequest, userId : Long) : ResponseEntity<GoogleCalendarStatusResponse>
+    + getStatus(userId : Long) : ResponseEntity<GoogleCalendarStatusResponse>
+    + toggleSync(request : GoogleCalendarToggleRequest, userId : Long) : ResponseEntity<GoogleCalendarStatusResponse>
+    + syncAllTasks(userId : Long) : ResponseEntity<Map<String,Integer>>
+    + disconnect(userId : Long) : ResponseEntity<String>
+  }
+
+  class PendingController <<Spring REST controller>> {
+    - googleCalendarService : GoogleCalendarService
+    + createItem(item : PendingItem, userId : Long) : ResponseEntity<PendingItem>
+    + updateItem(id : Long, updatedItem : PendingItem, userId : Long) : ResponseEntity<PendingItem>
+    + deleteItem(id : Long, userId : Long) : ResponseEntity<String>
+  }
+}
+
+package "Service layer" {
+  class GoogleCalendarService <<Spring service>> {
+    - GOOGLE_AUTH_URL : String {static}
+    - GOOGLE_TOKEN_URL : String {static}
+    - GOOGLE_USERINFO_URL : String {static}
+    - GOOGLE_CALENDAR_BASE_URL : String {static}
+    - OAUTH_SCOPES : String {static}
+    - integrationRepository : GoogleCalendarIntegrationRepository
+    - pendingItemRepository : PendingItemRepository
+    - encryptionService : TokenEncryptionService
+    - objectMapper : ObjectMapper
+    - httpClient : HttpClient
+    - clientId : String
+    - clientSecret : String
+    - defaultRedirectURI : String
+    + buildAuthorizationURL(userId : Long) : String
+    + handleOAuthCallback(code : String, state : String) : GoogleCalendarStatusResponse
+    + linkGoogleAccount(userId : Long, authCode : String, redirectURI : String) : GoogleCalendarStatusResponse
+    + getStatus(userId : Long) : GoogleCalendarStatusResponse
+    + setSyncEnabled(userId : Long, enabled : boolean) : GoogleCalendarStatusResponse
+    + disconnectGoogleAccount(userId : Long) : void
+    + syncTaskAsync(taskId : Long, userId : Long) : void
+    + deleteTaskEventAsync(taskId : Long, userId : Long) : void
+    + syncAllActiveTasks(userId : Long) : int
+    + syncTask(taskId : Long, userId : Long) : void
+    - buildCalendarEventPayload(task : PendingItem) : Map<String,Object>
+    - formatStatus(status : Integer) : String
+    - formatPriority(priority : Integer) : String
+    - exchangeAuthCodeForTokens(authCode : String, redirectURI : String) : JsonNode
+    - fetchGoogleUserInfo(accessToken : String) : JsonNode
+    - getValidAccessToken(integration : GoogleCalendarIntegration) : String
+    - createCalendarEvent(accessToken : String, calendarId : String, payload : Map<String,Object>) : String
+    - updateCalendarEvent(accessToken : String, calendarId : String, eventId : String, payload : Map<String,Object>) : String
+    - deleteCalendarEventForDisconnect(accessToken : String, calendarId : String, eventId : String) : void
+    - deleteCalendarEvent(accessToken : String, calendarId : String, eventId : String) : void
+    - sendCalendarEventDeletion(accessToken : String, calendarId : String, eventId : String) : HttpResponse<String>
+    - encode(value : String) : String
+  }
+
+  class TokenEncryptionService <<Spring service>> {
+    - GCM_IV_LENGTH : int {static}
+    - GCM_TAG_LENGTH_BITS : int {static}
+    - aesKey : SecretKey
+    - rawKeyBytes : byte[]
+    - secureRandom : SecureRandom
+    + encrypt(plainText : String) : String
+    + decrypt(encryptedBase64 : String) : String
+    + signState(userId : Long) : String
+    + verifyAndExtractUserId(state : String) : Long
+    - hmacSha256(payload : String) : String
+  }
+}
+
+package "Persistence layer" {
+  interface "JpaRepository<T, ID>" as JpaRepository <<Spring Data JPA>>
+
+  interface GoogleCalendarIntegrationRepository {
+  }
+
+  interface PendingItemRepository {
+    + findByOwnerIdAndDeletedAtIsNull(userId : Long) : List<PendingItem>
+    + updateGoogleCalendarEventId(taskId : Long, eventId : String) : void
+  }
+
+  GoogleCalendarIntegrationRepository --|> JpaRepository : extends
+  PendingItemRepository --|> JpaRepository : extends
+}
+
+package "Domain / JPA entities" {
+  class PendingUser <<JPA entity>> {
+    - id : Long
+  }
+
+  class GoogleCalendarIntegration <<JPA entity>> {
+    - userId : Long
+    - googleAccountId : String
+    - googleEmail : String
+    - accessTokenEncrypted : String
+    - refreshTokenEncrypted : String
+    - tokenExpiresAt : OffsetDateTime
+    - calendarId : String = "primary"
+    - syncEnabled : boolean = false
+    - createdAt : OffsetDateTime
+    - updatedAt : OffsetDateTime
+  }
+
+  class PendingItem <<JPA entity>> {
+    - id : Long
+    - ownerId : Long
+    - title : String
+    - waitingOn : String
+    - startDate : LocalDate
+    - expectedResponseDate : LocalDate
+    - status : Integer
+    - notes : String
+    - priority : Integer
+    - resolvedAt : OffsetDateTime
+    - deletedAt : OffsetDateTime
+    - googleCalendarEventId : String
+    - category : TaskCategory
+  }
+
+  enum TaskCategory {
+    Work
+    Personal
+    Finance
+    Other
+  }
+}
+
+package "API DTO records" {
+  class GoogleCalendarConnectRequest <<record>> {
+    + authCode : String
+    + redirectURI : String
+  }
+
+  class GoogleCalendarToggleRequest <<record>> {
+    + enabled : Boolean
+  }
+
+  class GoogleCalendarStatusResponse <<record>> {
+    + connected : boolean
+    + syncEnabled : boolean
+    + googleEmail : String
+  }
+}
+
+package "External systems / framework types" {
+  class GoogleOAuth2Provider <<external system>>
+  class GoogleCalendarRESTAPI <<external system>>
+  class HttpClient <<JDK>>
+  class ObjectMapper <<Jackson>>
+  class "JsonNode" as JsonNode <<Jackson>>
+  class SecretKey <<JCA>>
+  class SecureRandom <<JCA>>
+}
+
+package "Application configuration" {
+  class PendingApplication <<Spring Boot application>> {
+    + main(args : String[]) : void
+  }
+}
+
+' Field-based dependencies and class usage
+GoogleCalendarController --> GoogleCalendarService : injected
+PendingController --> GoogleCalendarService : injected
+GoogleCalendarService --> GoogleCalendarIntegrationRepository : injected
+GoogleCalendarService --> PendingItemRepository : injected
+GoogleCalendarService --> TokenEncryptionService : injected
+GoogleCalendarService --> ObjectMapper : injected
+GoogleCalendarService --> HttpClient : creates / uses
+GoogleCalendarService ..> GoogleCalendarIntegration : uses entity objects
+GoogleCalendarService ..> PendingItem : reads task values; repository writes event ID
+GoogleCalendarService ..> GoogleOAuth2Provider : OAuth / token / profile HTTPS calls
+GoogleOAuth2Provider ..> GoogleCalendarController : redirects to /api/calendar/callback
+GoogleCalendarService ..> GoogleCalendarRESTAPI : event CRUD HTTPS calls
+GoogleCalendarService ..> JsonNode : parses Google JSON responses
+TokenEncryptionService ..> SecretKey : AES key
+TokenEncryptionService ..> SecureRandom : random IV generation
+
+' Controllers use request/response DTOs
+GoogleCalendarController ..> GoogleCalendarConnectRequest : request body
+GoogleCalendarController ..> GoogleCalendarToggleRequest : request body
+GoogleCalendarController ..> GoogleCalendarStatusResponse : response
+GoogleCalendarService ..> GoogleCalendarStatusResponse : returns
+
+' Repositories manage their respective persistent entities
+GoogleCalendarIntegrationRepository ..> GoogleCalendarIntegration : persists
+PendingItemRepository ..> PendingItem : persists
+PendingItem --> TaskCategory : category field
+
+' Database foreign-key associations (not Java object-reference fields)
+PendingUser "1" -- "0..1" GoogleCalendarIntegration : user_id FK
+PendingUser "1" -- "0..*" PendingItem : owner_id FK
+
+' Asynchronous task lifecycle hooks
+PendingApplication ..> GoogleCalendarService : application-wide @EnableAsync configuration
+PendingController ..> PendingItem : creates / updates / soft-deletes
+
+note right of GoogleCalendarService
+  Synchronization is one-way: Pending tasks -> Google Calendar.
+  Sync is opt-in (syncEnabled defaults to false).
+  Only tasks with expectedResponseDate are created as all-day events.
+  Task create/update calls syncTaskAsync; task soft-delete calls
+  deleteTaskEventAsync. sync-all is an explicit backfill operation.
+end note
+
+@enduml
