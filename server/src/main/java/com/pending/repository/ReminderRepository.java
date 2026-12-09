@@ -50,5 +50,14 @@ public interface ReminderRepository extends JpaRepository<Reminder, Long> {
     @Transactional
     void deleteByTaskId(Long taskId);
 
+    @Modifying
+    @Transactional
+    @Query("""
+        DELETE FROM Reminder r
+        WHERE r.id = :id
+          AND r.taskId IN (SELECT t.id FROM PendingItem t WHERE t.ownerId = :ownerId)
+    """)
+    int deleteByIdAndOwnerId(@Param("id") Long id, @Param("ownerId") Long ownerId);
+
     List<Reminder> findByReminderTimeLessThanEqual(OffsetDateTime now);
 }

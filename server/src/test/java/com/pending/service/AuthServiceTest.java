@@ -1,5 +1,6 @@
 package com.pending.service;
 
+import com.pending.config.JWTAuthFilter;
 import com.pending.dto.*;
 import com.pending.model.AppPreferences;
 import com.pending.model.PendingUser;
@@ -43,6 +44,9 @@ public class AuthServiceTest {
     @Mock
     private AppPreferencesRepository appPreferencesRepository;
 
+    @Mock
+    private JWTAuthFilter jwtAuthFilter;
+
     private AuthService authService;
 
     @BeforeEach
@@ -52,7 +56,8 @@ public class AuthServiceTest {
                 appPreferencesRepository,
                 passwordEncoder,
                 jwtService,
-                emailService
+                emailService,
+                jwtAuthFilter
         );
     }
 
@@ -151,7 +156,7 @@ public class AuthServiceTest {
         when(validRequest.email()).thenReturn("MAHDI@example.com");
         when(validRequest.code()).thenReturn(" 123456 ");
 
-        when(userRepository.findByEmail("mahdi@example.com")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmailAndDeletedAtIsNull("mahdi@example.com")).thenReturn(Optional.of(user));
         when(jwtService.generateToken(any(), eq("mahdi@example.com"))).thenReturn("jwt-token-abc");
 
         AuthResponse response = authService.verifyEmail(validRequest);
@@ -179,7 +184,7 @@ public class AuthServiceTest {
         EmailVerificationRequest expiredRequest = mock(EmailVerificationRequest.class);
         when(expiredRequest.email()).thenReturn("expired@example.com");
         lenient().when(expiredRequest.code()).thenReturn("654321");
-        when(userRepository.findByEmail("expired@example.com")).thenReturn(Optional.of(expiredUser));
+        when(userRepository.findByEmailAndDeletedAtIsNull("expired@example.com")).thenReturn(Optional.of(expiredUser));
 
         ResponseStatusException expiredEx = assertThrows(
                 ResponseStatusException.class,
@@ -205,7 +210,7 @@ public class AuthServiceTest {
         EmailVerificationRequest wrongCodeRequest = mock(EmailVerificationRequest.class);
         when(wrongCodeRequest.email()).thenReturn("wrong@example.com");
         when(wrongCodeRequest.code()).thenReturn("000000");
-        when(userRepository.findByEmail("wrong@example.com")).thenReturn(Optional.of(wrongCodeUser));
+        when(userRepository.findByEmailAndDeletedAtIsNull("wrong@example.com")).thenReturn(Optional.of(wrongCodeUser));
 
         ResponseStatusException wrongCodeEx = assertThrows(
                 ResponseStatusException.class,
@@ -233,7 +238,7 @@ public class AuthServiceTest {
 
         ResendVerificationRequest validRequest = mock(ResendVerificationRequest.class);
         when(validRequest.email()).thenReturn(" mahdi@example.com ");
-        when(userRepository.findByEmail("mahdi@example.com")).thenReturn(Optional.of(unverifiedUser));
+        when(userRepository.findByEmailAndDeletedAtIsNull("mahdi@example.com")).thenReturn(Optional.of(unverifiedUser));
 
         authService.resendVerificationCode(validRequest);
 
@@ -257,7 +262,7 @@ public class AuthServiceTest {
 
         ResendVerificationRequest verifiedRequest = mock(ResendVerificationRequest.class);
         when(verifiedRequest.email()).thenReturn("done@example.com");
-        when(userRepository.findByEmail("done@example.com")).thenReturn(Optional.of(verifiedUser));
+        when(userRepository.findByEmailAndDeletedAtIsNull("done@example.com")).thenReturn(Optional.of(verifiedUser));
 
         ResponseStatusException badRequestException = assertThrows(
                 ResponseStatusException.class,
@@ -270,7 +275,7 @@ public class AuthServiceTest {
         // Invalid equivalence partition 2: missing user
         ResendVerificationRequest missingRequest = mock(ResendVerificationRequest.class);
         when(missingRequest.email()).thenReturn("missing@example.com");
-        when(userRepository.findByEmail("missing@example.com")).thenReturn(Optional.empty());
+        when(userRepository.findByEmailAndDeletedAtIsNull("missing@example.com")).thenReturn(Optional.empty());
 
         ResponseStatusException notFoundException = assertThrows(
                 ResponseStatusException.class,

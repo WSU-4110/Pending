@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.OffsetDateTime;
@@ -32,12 +33,14 @@ public class PendingController {
     }
 
     // Retrieves all pending tasks that belong to the authenticated user
+    @Transactional(readOnly = true)
     @GetMapping("/items")
     public List<PendingItem> getAllItems(@AuthenticationPrincipal Long userId) {
-        return pendingItemRepository.findByOwnerId(userId);
+        return pendingItemRepository.findByOwnerIdAndDeletedAtIsNull(userId);
     }
 
     // Retrieve a single task that belongs to the authenticated user
+    @Transactional(readOnly = true)
     @GetMapping("/items/{id}")
     public ResponseEntity<PendingItem> getItemById(@PathVariable Long id,
                                                    @AuthenticationPrincipal Long userId) {
@@ -46,6 +49,7 @@ public class PendingController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    @Transactional
     @PostMapping("/items")
     public ResponseEntity<PendingItem> createItem(@Valid @RequestBody PendingItem item,
                                   @AuthenticationPrincipal Long userId) {
@@ -63,11 +67,15 @@ public class PendingController {
         return ResponseEntity.status(HttpStatus.CREATED).body(savedItem);
     }
 
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     @PutMapping("/items/{id}")
     public ResponseEntity<PendingItem> updateItem(@PathVariable Long id,
                                                   @Valid @RequestBody PendingItem updatedItem,
                                                   @AuthenticationPrincipal Long userId) {
+
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
 
         return pendingItemRepository.findByIdAndOwnerIdAndDeletedAtIsNull(id, userId)
                 .map(item -> {
@@ -75,13 +83,13 @@ public class PendingController {
                     item.setWaitingOn(updatedItem.getWaitingOn());
                     item.setStartDate(updatedItem.getStartDate());
                     item.setExpectedResponseDate(updatedItem.getExpectedResponseDate());
+
                     boolean wasCompleted = item.getStatus() != null && item.getStatus() >= 3;
                     if (updatedItem.hasCategory()) item.setCategory(updatedItem.getCategory());
                     item.setStatus(updatedItem.getStatus());
                     item.setNotes(updatedItem.getNotes());
                     item.setPriority(updatedItem.getPriority());
                     item.setUpdatedAt(OffsetDateTime.now());
-                    item.setDeletedAt(updatedItem.getDeletedAt());
 
                     // If status is updated, mark as resolved
                     if(updatedItem.getStatus() != null && updatedItem.getStatus() >= 3) {
@@ -99,6 +107,7 @@ public class PendingController {
     }
 
     // Soft deletes tasks by updating deleted at
+    @Transactional
     @DeleteMapping("/items/{id}")
     public ResponseEntity<String> deleteItem(@PathVariable Long id,
                                              @AuthenticationPrincipal Long userId) {

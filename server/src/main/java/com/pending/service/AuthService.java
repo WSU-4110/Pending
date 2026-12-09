@@ -1,5 +1,6 @@
 package com.pending.service;
 
+import com.pending.config.JWTAuthFilter;
 import com.pending.dto.*;
 import com.pending.model.AppPreferences;
 import com.pending.model.PendingUser;
@@ -25,17 +26,19 @@ public class AuthService {
     private final JWTService jwtService;
     private final EmailService emailService;
     private final SecureRandom secureRandom = new SecureRandom();
+    private final JWTAuthFilter jWTAuthFilter;
 
     public AuthService(PendingUserRepository userRepository,
                        AppPreferencesRepository appPreferencesRepository,
                        PasswordEncoder passwordEncoder,
                        JWTService jwtService,
-                       EmailService emailService) {
+                       EmailService emailService, JWTAuthFilter jWTAuthFilter) {
         this.userRepository = userRepository;
         this.appPreferencesRepository = appPreferencesRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.emailService = emailService;
+        this.jWTAuthFilter = jWTAuthFilter;
     }
 
     private String generateVerificationCode() {
@@ -94,9 +97,12 @@ public class AuthService {
         newUser.setVerificationExpiration(OffsetDateTime.now().plusMinutes(15));
 
         PendingUser savedUser = userRepository.save(newUser);
-        emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.getFirstName(), savedUser.getLastName(), code);
 
-        appPreferencesRepository.save(new AppPreferences(savedUser.getId()));
+        if (!appPreferencesRepository.existsById(savedUser.getId())) {
+            appPreferencesRepository.save(new AppPreferences(savedUser.getId()));
+        }
+
+        emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.getFirstName(), savedUser.getLastName(), code);
 
         return new AuthResponse(
                 savedUser.getId(),
@@ -111,7 +117,7 @@ public class AuthService {
     public AuthResponse verifyEmail(EmailVerificationRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
 
-        PendingUser user = userRepository.findByEmail(normalizedEmail)
+        PendingUser user = userRepository.findByEmailAndDeletedAtIsNull(normalizedEmail)
                 .orElseThrow( () -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Account not found."
@@ -170,7 +176,7 @@ public class AuthService {
     public void resendVerificationCode(ResendVerificationRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
 
-        PendingUser user = userRepository.findByEmail(normalizedEmail)
+        PendingUser user = userRepository.findByEmailAndDeletedAtIsNull(normalizedEmail)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Account not found."
@@ -239,6 +245,7 @@ public class AuthService {
                     HttpStatus.NOT_FOUND,
                     "User account not found."
                 ));
+        jWTAuthFilter.evictUser(userId);
         user.setDeletedAt(OffsetDateTime.now());
         userRepository.save(user);
     }

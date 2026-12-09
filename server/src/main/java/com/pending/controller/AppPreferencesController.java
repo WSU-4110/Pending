@@ -21,12 +21,18 @@ public class AppPreferencesController {
 
     @GetMapping
     public ResponseEntity<AppPreferences> getAppPreferences(@AuthenticationPrincipal Long userId) {
-        if(userId == null) {
+        if (userId == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
         AppPreferences prefs = appPreferencesRepository.findById(userId)
-                .orElseGet(() -> appPreferencesRepository.save(new AppPreferences(userId)));
+                .orElseGet(() -> {
+                    try {
+                        return appPreferencesRepository.save(new AppPreferences(userId));
+                    } catch (org.springframework.dao.DataIntegrityViolationException e) {
+                        return appPreferencesRepository.findById(userId).orElseThrow(() -> e);
+                    }
+                });
 
         return ResponseEntity.ok(prefs);
     }
