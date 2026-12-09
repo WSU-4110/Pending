@@ -64,5 +64,5 @@ cd Pending
    - Select your installed JDK version.
 6. Configure local properties / secrets:
    - Create your local configuration file (e.g., `src/main/resources/application-local.properties` or `.env`) for api/secret keys
-
+7. Run `./gradlew bootRun` to start the server
 ---
