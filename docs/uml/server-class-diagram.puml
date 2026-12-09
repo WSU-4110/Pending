@@ -1,0 +1,136 @@
+@startuml
+title Pending — Spring Boot Server
+left to right direction
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "API layer" {
+  class PendingController {
+    -pendingItemRepository : PendingItemRepository
+    -reminderRepository : ReminderRepository
+    -googleCalendarService : GoogleCalendarService
+    +getAllItems(userId: Long) : List<PendingItem>
+    +createItem(item: PendingItem, userId: Long) : ResponseEntity<PendingItem>
+    +updateItem(id: Long, item: PendingItem, userId: Long) : ResponseEntity<PendingItem>
+    +deleteItem(id: Long, userId: Long) : ResponseEntity<String>
+  }
+  class AuthController {
+    -authService : AuthService
+    +register(request: RegisterRequest) : AuthResponse
+    +login(request: LoginRequest) : AuthResponse
+    +verifyEmail(request: EmailVerificationRequest) : AuthResponse
+    +deleteAccount(userId: Long) : void
+  }
+}
+
+package "Service layer" {
+  class AuthService {
+    -userRepository : PendingUserRepository
+    -appPreferencesRepository : AppPreferencesRepository
+    -jwtService : JWTService
+    -emailService : EmailService
+    +register(request: RegisterRequest) : AuthResponse
+    +verifyEmail(request: EmailVerificationRequest) : AuthResponse
+    +login(request: LoginRequest) : AuthResponse
+    +deleteAccount(userId: Long) : void
+  }
+  class GoogleCalendarService {
+    -integrationRepository : GoogleCalendarIntegrationRepository
+    -pendingItemRepository : PendingItemRepository
+    -encryptionService : TokenEncryptionService
+    +buildAuthorizationURL(userId: Long) : String
+    +handleOAuthCallback(code: String, state: String) : GoogleCalendarStatusResponse
+    +syncTaskAsync(taskId: Long, userId: Long) : void
+    +syncAllActiveTasks(userId: Long) : int
+  }
+  class ReminderNotificationService {
+    -reminderRepository : ReminderRepository
+    -pendingItemRepository : PendingItemRepository
+    -pendingUserRepository : PendingUserRepository
+    -appPreferencesRepository : AppPreferencesRepository
+    -emailService : EmailService
+    +processDueReminders() : void
+  }
+}
+
+package "Persistence layer" {
+  interface PendingItemRepository
+  interface PendingUserRepository
+  interface ReminderRepository
+  interface AppPreferencesRepository
+  interface GoogleCalendarIntegrationRepository
+}
+
+package "Domain model" {
+  class PendingUser {
+    -id : Long
+    -email : String
+    -passwordHash : String
+    -verified : boolean
+    -deletedAt : OffsetDateTime
+  }
+  class PendingItem {
+    -id : Long
+    -ownerId : Long
+    -title : String
+    -waitingOn : String
+    -expectedResponseDate : LocalDate
+    -status : Integer
+    -priority : Integer
+    -resolvedAt : OffsetDateTime
+    -deletedAt : OffsetDateTime
+    -category : TaskCategory
+  }
+  class Reminder {
+    -id : Long
+    -taskId : Long
+    -reminderTime : OffsetDateTime
+  }
+  class AppPreferences {
+    -userId : Long
+    -theme : String
+    -notificationEnabled : boolean
+    -emailNotifications : boolean
+  }
+  class GoogleCalendarIntegration {
+    -userId : Long
+    -googleEmail : String
+    -syncEnabled : boolean
+    -tokenExpiresAt : OffsetDateTime
+  }
+  enum TaskCategory {
+    Work
+    Personal
+    Finance
+    Other
+  }
+}
+
+PendingController --> PendingItemRepository
+PendingController --> ReminderRepository
+PendingController --> GoogleCalendarService
+AuthController --> AuthService
+AuthService --> PendingUserRepository
+AuthService --> AppPreferencesRepository
+AuthService --> JWTService
+AuthService --> EmailService
+GoogleCalendarService --> GoogleCalendarIntegrationRepository
+GoogleCalendarService --> PendingItemRepository
+GoogleCalendarService --> TokenEncryptionService
+ReminderNotificationService --> ReminderRepository
+ReminderNotificationService --> PendingItemRepository
+ReminderNotificationService --> PendingUserRepository
+ReminderNotificationService --> AppPreferencesRepository
+ReminderNotificationService --> EmailService
+PendingUserRepository ..> PendingUser : persists
+PendingItemRepository ..> PendingItem : persists
+ReminderRepository ..> Reminder : persists
+AppPreferencesRepository ..> AppPreferences : persists
+GoogleCalendarIntegrationRepository ..> GoogleCalendarIntegration : persists
+PendingItem ..> TaskCategory
+
+note bottom
+  Architecture: layered Spring MVC / service / Spring Data JPA repository.
+end note
+@enduml
