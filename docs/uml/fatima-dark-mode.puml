@@ -1,0 +1,90 @@
+@startuml
+!pragma layout smetana
+title Pending Sprint 3 — Dark Mode and Appearance Preferences
+hide empty members
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+package "Android app" {
+  class MainActivity {
+    #onCreate(savedInstanceState: Bundle): void
+    +onRetainCustomNonConfigurationInstance(): Object
+    -showSettingsScreen(): void
+  }
+
+  class PendingApplication {
+    {static} -APPEARANCE_PREFERENCES: String = "appearance"
+    {static} -DARK_THEME: String = "dark_theme"
+    +onCreate(): void
+    {static} +isDarkTheme(context: Context): boolean
+    {static} +getThemeName(context: Context): String
+    {static} +setDarkTheme(context: Context, dark: boolean): void
+    ~setDarkTheme(dark: boolean): void
+    {static} -applyTheme(dark: boolean): void
+  }
+
+  class TaskDetailsActivity {
+    -body: LinearLayout
+    -base(): void
+    -label(value: String, size: int): void
+    -action(title: String, callback: Runnable): void
+    -edit(value: String, hint: String): EditText
+  }
+
+  class PendingUiChrome {
+    -window: Window
+    -status: int
+    -navigation: int
+    -flags: int
+    ~PendingUiChrome(activity: Activity)
+    ~restore(): void
+  }
+
+  class NotificationPreferences {
+    {static} +forSignedInUser(context: Context): NotificationPreferences [0..1]
+    +toModel(): AppPreferences
+    +applyFromServer(remote: AppPreferences): void
+    +pushToServer(callback: NetworkCallback<AppPreferences>): void
+  }
+}
+
+package "Framework types" {
+  class Application <<Android SDK>>
+  interface SharedPreferences <<Android SDK>>
+  class Window <<Android SDK>>
+  class AppCompatActivity <<AndroidX>>
+  abstract class AppCompatDelegate <<AndroidX>>
+  class MaterialSwitch <<Material Components>>
+}
+
+MainActivity --|> AppCompatActivity
+TaskDetailsActivity --|> AppCompatActivity
+PendingApplication --|> Application
+MainActivity ..> MaterialSwitch : binds the theme toggle
+MainActivity ..> PendingApplication : saves and applies the selection
+MainActivity ..> NotificationPreferences : pushes signed-in preferences
+NotificationPreferences ..> PendingApplication : reads and applies the synced theme
+PendingApplication ..> SharedPreferences : reads and writes the theme
+PendingApplication ..> AppCompatDelegate : sets the default night mode
+PendingUiChrome --> Window : styles and restores system bars
+
+note right of MainActivity
+  Initializes the toggle from the current UI mode.
+  Reopens Settings after night-mode recreation for a signed-in user.
+end note
+
+note right of PendingApplication
+  Restores a saved choice at app startup.
+  Android selects light or night resources for the active configuration.
+end note
+
+note right of TaskDetailsActivity
+  Uses theme-aware colors for the screen, text, and buttons.
+end note
+
+note right of PendingUiChrome
+  Reads the canvas color and light_system_bars from resources.
+end note
+
+@enduml
