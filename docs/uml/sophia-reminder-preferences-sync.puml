@@ -1,0 +1,67 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam roundcorner 8
+
+title Sprint 3 — Reminder Sync & App Preferences Sync
+
+package "com.pending.network" {
+
+    class SessionManager <<Singleton>> {
+        - {static} instance : SessionManager
+        - pref : SharedPreferences
+        + {static} synchronized getInstance(context : Context) : SessionManager
+        + getToken() : String
+        + getUserId() : Long
+        + isLoggedIn() : boolean
+    }
+
+    interface ApiService {
+        + getAllReminders() : Call<List<Reminder>>
+        + createReminder(reminder : Reminder) : Call<Reminder>
+        + deleteReminder(id : Long) : Call<ResponseBody>
+        + getAppPreferences() : Call<AppPreferences>
+        + updateAppPreferences(preferences : AppPreferences) : Call<AppPreferences>
+    }
+}
+
+package "com.pending.repository" {
+
+    interface NetworkCallback<T> {
+        + onSuccess(result : T) : void
+        + onError(errorMessage : String) : void
+    }
+
+    class PendingRepository {
+        - apiService : ApiService
+        - sessionManager : SessionManager
+        - appContext : Context
+        + PendingRepository(context : Context)
+        + syncRemindersOnStartup() : void
+        + getAppPreferences(callback : NetworkCallback<AppPreferences>) : void
+        + updateAppPreferences(preferences : AppPreferences, callback : NetworkCallback<AppPreferences>) : void
+    }
+}
+
+package "com.pending.model" {
+
+    class Reminder {
+        - id : Long
+        - taskId : Long
+        - reminderTime : String
+        - createdAt : String
+    }
+
+    class AppPreferences {
+        - userId : Long
+        - theme : String
+        - notificationEnabled : boolean
+        - emailNotifications : boolean
+    }
+}
+
+PendingRepository --> ApiService : calls reminder & preference endpoints
+PendingRepository --> SessionManager : checks isLoggedIn() before sync
+PendingRepository ..> NetworkCallback : returns async result
+ApiService ..> Reminder : serializes JSON
+ApiService ..> AppPreferences : serializes JSON
+@enduml
