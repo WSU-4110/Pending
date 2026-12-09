@@ -1,0 +1,158 @@
+@startuml
+!pragma layout smetana
+title Pending Sprint 3 — Notifications Settings
+hide empty members
+skinparam classAttributeIconSize 0
+
+package "Android app" {
+  class NotificationSettingsActivity {
+    -isBindingUI: boolean = false
+    #onCreate(savedInstanceState: Bundle): void
+    -bindSwitches(preferences: NotificationPreferences, sound: MaterialSwitch,\n vibration: MaterialSwitch, email: MaterialSwitch): void
+    -pushChanges(preferences: NotificationPreferences): void
+  }
+
+  class NotificationPreferences {
+    -appContext: Context
+    -userId: long
+    -preferences: SharedPreferences
+    -repository: PendingRepository
+    +NotificationPreferences(context: Context, userId: long)
+    {static} +forSignedInUser(context: Context): NotificationPreferences [0..1]
+    +getUserId(): long
+    +isNotificationsEnabled(): boolean
+    +setNotificationsEnabled(enabled: boolean): void
+    +getIconStyle(): IconStyle
+    +setIconStyle(style: IconStyle): void
+    +isSoundEnabled(): boolean
+    +setSoundEnabled(enabled: boolean): void
+    +isVibrationEnabled(): boolean
+    +setVibrationEnabled(enabled: boolean): void
+    +isEmailEnabled(): boolean
+    +setEmailEnabled(enabled: boolean): void
+    +toModel(): AppPreferences
+    +applyFromServer(remote: AppPreferences): void
+    +syncFromServer(callback: NetworkCallback<AppPreferences>): void
+    +pushToServer(callback: NetworkCallback<AppPreferences>): void
+  }
+
+  enum IconStyle {
+    SMALL
+    LARGE
+    -storedValue: String
+  }
+
+  class "AppPreferences" as AndroidPreferences {
+    -userId: Long
+    -theme: String
+    -notificationEnabled: boolean
+    -sound: boolean
+    -vibration: boolean
+    -emailNotifications: boolean
+    +setUserId(userId: Long): void
+    +getTheme(): String
+    +isNotificationEnabled(): boolean
+    +isSound(): boolean
+    +isVibration(): boolean
+    +isEmailNotifications(): boolean
+  }
+
+  class PendingRepository {
+    -apiService: ApiService
+    -sessionManager: SessionManager
+    +PendingRepository(context: Context)
+    +getAppPreferences(callback: NetworkCallback<AppPreferences>): void
+    +updateAppPreferences(preferences: AppPreferences,\n callback: NetworkCallback<AppPreferences>): void
+  }
+
+  interface "NetworkCallback<T>" as NetworkCallback {
+    +onSuccess(result: T): void
+    +onError(errorMessage: String): void
+  }
+
+  interface ApiService {
+    +getAppPreferences(): Call<AppPreferences>
+    +updateAppPreferences(preferences: AppPreferences): Call<AppPreferences>
+  }
+
+  class SessionManager {
+    {static} +getInstance(context: Context): SessionManager
+    +getSignedInUserId(): Long [0..1]
+  }
+
+  class PendingApplication {
+    {static} +getThemeName(context: Context): String
+    {static} +setDarkTheme(context: Context, dark: boolean): void
+  }
+
+  note right of NotificationSettingsActivity
+    Changes to sound, vibration, and email save locally
+    and sync to the server. Icon style stays on the device.
+    MainActivity controls the master notifications switch.
+  end note
+
+  note right of NotificationPreferences
+    Private SharedPreferences file per signed-in account
+    pending_notification_preferences_<userId>
+  end note
+}
+
+class AppCompatActivity <<AndroidX>>
+interface SharedPreferences <<Android SDK>>
+
+package "Spring server" {
+  class AppPreferencesController {
+    -appPreferencesRepository: AppPreferencesRepository
+    +getAppPreferences(userId: Long): ResponseEntity<AppPreferences>
+    +updateAppPreferences(request: AppPreferencesRequest,\n userId: Long): ResponseEntity<AppPreferences>
+  }
+
+  class AppPreferencesRequest <<record>> {
+    -theme: String
+    -notificationEnabled: Boolean
+    -sound: Boolean
+    -vibration: Boolean
+    -emailNotifications: Boolean
+  }
+
+  class "AppPreferences" as ServerPreferences <<entity>> {
+    -userId: Long
+    -theme: String = "LIGHT"
+    -notificationEnabled: boolean = true
+    -sound: boolean = true
+    -vibration: boolean = true
+    -emailNotifications: boolean = true
+    +AppPreferences(userId: Long)
+    +setTheme(theme: String): void
+    +setNotificationEnabled(notificationEnabled: boolean): void
+    +setSound(sound: boolean): void
+    +setVibration(vibration: boolean): void
+    +setEmailNotifications(emailNotifications: boolean): void
+  }
+
+  interface AppPreferencesRepository
+}
+
+interface "JpaRepository<AppPreferences, Long>" as JpaRepository
+
+NotificationSettingsActivity -up-|> AppCompatActivity
+NotificationSettingsActivity ..> NotificationPreferences : loads and updates choices
+NotificationSettingsActivity ..> NetworkCallback : creates callbacks
+NotificationPreferences +-- IconStyle
+NotificationPreferences --> SharedPreferences : preferences
+NotificationPreferences ..> SessionManager : resolves signed-in user
+NotificationPreferences ..> PendingApplication : reads and applies theme
+NotificationPreferences ..> AndroidPreferences : maps local and remote values
+NotificationPreferences ..> NetworkCallback : creates and forwards callbacks
+NotificationPreferences --> PendingRepository : repository
+PendingRepository --> SessionManager : sessionManager
+PendingRepository --> ApiService : apiService
+PendingRepository ..> NetworkCallback : reports results
+ApiService ..> AppPreferencesController : HTTP GET / PUT\n/api/preferences/app
+AppPreferencesController --> AppPreferencesRepository : appPreferencesRepository
+AppPreferencesController ..> AppPreferencesRequest : PUT body
+AppPreferencesController ..> ServerPreferences : reads and updates
+AppPreferencesRepository --|> JpaRepository
+AppPreferencesRepository ..> ServerPreferences : entity type
+
+@enduml
