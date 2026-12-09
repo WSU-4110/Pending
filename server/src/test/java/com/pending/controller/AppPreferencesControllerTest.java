@@ -34,7 +34,7 @@ public class AppPreferencesControllerTest {
                 bothSawEmpty.countDown();
                 assertTrue(bothSawEmpty.await(5, TimeUnit.SECONDS));
             }
-            return Optional.ofNullable(table.get(userId));
+            return Optional.ofNullable(existing);
         });
 
         when(repository.save(any(AppPreferences.class))).thenAnswer(invocation -> {
